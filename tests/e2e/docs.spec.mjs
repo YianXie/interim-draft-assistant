@@ -26,6 +26,20 @@ test("/docs has every section in its sidebar, the same policy, no outside reques
   expect(watch.problems).toEqual([]);
 });
 
+test("/docs links each file in The files to its sample, and every one downloads", async ({ page }) => {
+  await page.goto("/docs");
+  const links = page.locator("#files td:first-child a[download]");
+  const hrefs = await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  const names = ["courses", "staff", "returning", "round1", "round2", "singapore", "past-allocation", "past-round1", "past-round2", "past-singapore", "fit"];
+  expect(hrefs).toEqual(names.map((n) => `/sample/${n}.xlsx`));
+  for (const href of hrefs) {
+    const r = await page.request.get(href);
+    expect(r.status(), href).toBe(200);
+    // An .xlsx is a zip: it starts with PK.
+    expect((await r.body()).subarray(0, 2).toString(), href).toBe("PK");
+  }
+});
+
 test("Start and the draft each link to /docs in a new tab, and Start no longer folds How it works", async ({ page }) => {
   await page.goto("/");
   const link = page.locator("[data-docs]");

@@ -22,6 +22,8 @@ await cp("node_modules/highs/build/highs.wasm", "dist/highs.wasm");
 await cp("fixtures/school", "dist/sample", { recursive: true });
 // Last year's invented files, for the same button on the Last year tab.
 await cp("fixtures/past", "dist/sample", { recursive: true });
+// The invented fit file, for its download link on /docs. Use sample data never adds it.
+await cp("fixtures/fit/fit.xlsx", "dist/sample/fit.xlsx");
 // The same files as two zips, for the Download sample data link on each tab. The .xlsx files are already compressed, so they are stored as they are.
 const zip = async (dir, names, out) => {
   const files = Object.fromEntries(await Promise.all(names.map(async (n) => [n, [new Uint8Array(await readFile(`${dir}/${n}`)), { level: 0 }]])));
