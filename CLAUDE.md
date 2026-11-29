@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A laptop-only demo (Interim Draft Assistant): six invented `.xlsx` files become an editable, explained allocation of teachers to course-sponsor seats, solved in the browser and downloadable as Excel. Plain JavaScript, bundled with esbuild, served as static files from `127.0.0.1:4173`. No framework, no TypeScript, no Worker, no server code beyond `scripts/serve.mjs`. `docs/spec.md` is the governing spec; feature designs and plans are in `docs/superpowers/`.
+A laptop-only demo (Interim Draft Assistant): six invented `.xlsx` files become an editable, explained allocation of teachers to course-sponsor seats, solved in the browser and downloadable as Excel. The page is React in TypeScript (`.tsx`, owner's request 2026-11-29) over plain-JavaScript logic modules, built with Vite (`vite.config.mjs`), served as static files from `127.0.0.1:4173`. No Worker, no server code beyond `scripts/serve.mjs`. `docs/spec.md` is the governing spec; feature designs and plans are in `docs/superpowers/`.
 
 ## Hard rules (from docs/spec.md)
 
@@ -12,7 +12,7 @@ A laptop-only demo (Interim Draft Assistant): six invented `.xlsx` files become 
 - **Never loosen an existing check** without the owner's yes. "Done" means pasted output of `npm run check` ending in `CHECK OK`.
 - **Screen fixes: rename or remove, never add a sentence.** Screens have word/size budgets (below).
 - On-screen wording says "best draft found", never "proven", "optimal" or "secure". The forbidden-word list is in `tests/e2e/words.mjs` (also: Keep, Kept, Swap, mixed, gender, Sample school, …) and is matched whole-word, case-insensitive, over visible text, `title`/`aria-label`/`placeholder`/`value`, and every workbook string.
-- The page must never make outside requests. The CSP meta in `public/index.html` must stay the first element in `<head>`; no inline scripts, and no outside links except the one plain link to the project's GitHub page (owner-approved 2026-11-16). The page never calls a model.
+- The page must never make outside requests. The CSP meta in `index.html` (repo root, Vite's entry) must stay the first element in `<head>`; no inline scripts, and no outside links except the one plain link to the project's GitHub page (owner-approved 2026-11-16). The page never calls a model.
 - Dependencies are pinned exactly in `package.json`. `src/xlsx.js` is the only file that imports `hucre`.
 
 ## Commands
@@ -21,9 +21,11 @@ Node 24+ is required. `start-server.command` (double-click launcher, written for
 
 ```bash
 npm install
-npm run build        # dist/: bundled app.js, public/, highs.wasm, fixtures as dist/sample + two sample zips
+npm run dev          # Vite dev server on http://127.0.0.1:5173 with hot reload; also serves /docs, highs.wasm and /sample
+npm run build        # vite build → dist/: app.js from src/main.tsx, index.html, public/, docs/index.html drawn from src/docs, highs.wasm, fixtures as dist/sample + two sample zips
 npm run serve        # http://127.0.0.1:4173 (serves dist/, so build first); INTERIM_PORT=4174 npm run serve for another port
-npm run check        # build + unit tests + Playwright, ends with CHECK OK
+npm run typecheck    # tsc -p . (no output files; Vite does the building and does not type-check)
+npm run check        # build + typecheck + unit tests + Playwright, ends with CHECK OK
 npm run check:final  # same, Playwright repeated 5 times
 ```
 
@@ -59,9 +61,13 @@ Data flow: **files → `School` → solver → `Mock` state → snapshots in Ind
   Later forms are added on a built draft with `solveDraft(highs, school, keep)`: everyone in `keep` stays put and `pairs` holds only the new placements; the app accepts them only if `newProblems` (recheck.js) is empty.
 - `src/recheck.js` — independent plain re-check of every hard rule on a draft; imports nothing, especially not the solver.
 - `src/state.js` — `Mock`: the ported mock's in-memory state and all derived text (reasons ≤ 20 words that never name another teacher, flags, To do list, move/leave/undo/restore, names switch). Every change appends a snapshot holding only T numbers and course codes; words are built at display/export time so they follow the names switch.
-- `src/store.js` — IndexedDB `interim-demo`: one `upload` record (parsed School, with names) and one `snapshots` record per version. A new upload clears snapshots; Add forms replaces the upload and keeps them. Tabs are kept in step: after each save `app.js` posts `{saveId, version}` on BroadcastChannel `interim-demo`, and other tabs load the newest version (`catchUp`), or reload when the draft was replaced or wiped. The store's saveId/version guards still refuse any stale write; the memory.spec tests for that run with a tab whose BroadcastChannel is deleted.
+- `src/store.js` — IndexedDB `interim-demo`: one `upload` record (parsed School, with names) and one `snapshots` record per version. A new upload clears snapshots; Add forms replaces the upload and keeps them. Tabs are kept in step: after each save `src/app/controller.ts` posts `{saveId, version}` on BroadcastChannel `interim-demo`, and other tabs load the newest version (`catchUp`), or reload when the draft was replaced or wiped. The store's saveId/version guards still refuse any stale write; the memory.spec tests for that run with a tab whose BroadcastChannel is deleted.
 - `src/export.js` — sheets for the download (Courses, Teachers, Changes, plus Last year / Note when relevant), following the names switch; `cleanCell` strips XML-illegal characters.
-- `src/app.js` — DOM rendering and event wiring for Start, To do, Teachers, Courses; serialises IndexedDB writes so "Saved" is never claimed over a failed write.
+- `src/app/controller.ts` — the page's state and every action (files on Start and Add forms, Build, moves, saving, other tabs, download), ported from the old `app.js`; serialises IndexedDB writes so "Saved" is never claimed over a failed write. `render()` draws synchronously (`flushSync`), then puts focus back on the control with the same `data-k` (or lets focus go, with Tab starting from the top of that part, where a fresh redraw would have dropped it) and scrolls Build into view as before. `refresh()` draws with none of that, for the Saved line, Download failed and typing in a search box.
+- `src/main.tsx`, `src/app/*.tsx` — React components that only read `ui`, `view` and `Mock` and call `act.*`. One root on `#main`, with portals into `#top` and `#done` (`index.html` keeps the three, and only loads the module entry). Markup, classes, `data-*` attributes and the whitespace between elements match the old HTML strings exactly, since tests, the measure tool and the CSS depend on them. The opened teacher card counts its words from the same data it draws (`teacherParts`, `wordsIn`).
+- `src/docs/` — the /docs page as TSX; `vite.config.mjs` draws it to static HTML with `renderToStaticMarkup` (through Vite's `runnerImport` at build, `ssrLoadModule` in dev), so /docs still runs no script. Its `<head>` (policy first) is a fixed string in `src/docs/page.tsx`.
+- `vite.config.mjs` — the React plugin, the `highs` alias to its CommonJS build, `dist/app.js` as one fixed-name file, and the files beside it (highs.wasm, sample files and zips, /docs) emitted at build and served by the dev server. In dev the React plugin's inline refresh preamble would break the CSP, so it is stripped and `src/main.tsx` imports `@vitejs/plugin-react/preamble` first instead.
+- `src/*.d.ts`, `src/types.ts` — types for the plain-JavaScript modules, which stay `.js` because Node tests and tools import them directly.
 
 ## Tests
 
