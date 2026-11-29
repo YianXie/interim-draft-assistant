@@ -7,21 +7,29 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "dev": "vite",
+    "build": "vite build",
     "serve": "node scripts/serve.mjs",
     "fixtures": "node tools/make_school.mjs && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py",
     "fixtures:past": "node tools/make_past.mjs && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --past",
     "fixtures:fit": "node tools/make_fit.mjs && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --fit && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --past --fit",
     "fixtures:later": "node tools/make_later.mjs && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --later",
-    "check": "npm run build && node --test tests/unit/ && playwright test && echo CHECK OK",
-    "check:final": "npm run build && node --test tests/unit/ && playwright test --repeat-each=5 && echo CHECK OK"
+    "typecheck": "tsc -p .",
+    "check": "npm run build && tsc -p . && node --test tests/unit/ && playwright test && echo CHECK OK",
+    "check:final": "npm run build && tsc -p . && node --test tests/unit/ && playwright test --repeat-each=5 && echo CHECK OK"
   },
   "dependencies": {
     "@playwright/test": "1.65.0",
-    "esbuild": "0.28.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
     "fflate": "0.8.3",
     "highs": "1.15.4",
     "hucre": "1.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
     "write-excel-file": "4.1.1"
   }
 }

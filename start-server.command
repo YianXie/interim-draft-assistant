@@ -75,7 +75,7 @@ if [ -z "$found" ]; then
 fi
 
 # The parts the page is built from. npm's own notices are left out; its errors are not. No package's install script
-# runs: esbuild finds its binary through its @esbuild/darwin-* package without one.
+# runs: Vite's bundler finds its binary through its @rolldown/binding-darwin-* package without one.
 fetch_parts() {
   say "Getting the parts the page needs (first time only, about a minute) ..."
   npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --fetch-timeout=30000 --fetch-retries=1 || fail "Could not get the parts. Check the internet connection and double-click start-server.command again."
