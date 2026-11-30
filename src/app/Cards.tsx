@@ -1,5 +1,5 @@
 // The opened items: a teacher, a course, who asked, a move, History and Add forms. The To do list shows the same bodies.
-import { Fragment, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { act, byId, canAdd, ui, type Frame } from "./controller";
 import { SlotRow } from "./Files";
 import { longChoice, many, PANEL_WORDS, warns, whenOf, wordsIn } from "./text";
@@ -9,7 +9,13 @@ import type { Asked } from "../types";
 
 const Card = ({ children }: { children: ReactNode }) => <section className="card" data-panel="">{children}</section>;
 export const Back = () => <button className="link back" data-act="back" data-k="back" onClick={act.back}>Back</button>;
-export const Title = ({ children }: { children: ReactNode }) => <h2 tabIndex={-1}>{children}</h2>;
+// An opened card has no big line above it, so there its title is the page's top heading. It stays an h2 for the styles,
+// the tests and the focus that look for one; only its level is told to assistive technology.
+const Opened = createContext(false);
+export const Title = ({ children }: { children: ReactNode }) => {
+  const top = useContext(Opened);
+  return <h2 tabIndex={-1} {...(top ? { "aria-level": 1 } : {})}>{children}</h2>;
+};
 
 // What the teacher's body shows with its first n options listed, as plain data so its words can be counted before it is drawn.
 function teacherParts(id: string, opened: boolean, n: number) {
@@ -140,7 +146,7 @@ function MoveCard({ id }: { id: string }) {
   const t = Mock.teacher(id);
   const prefs = [...t.prefs].sort((a, b) => ORDER[a.round] - ORDER[b.round] || a.rank - b.rank);
   const go = (cid: string, name: string, a: string, b: string, k: string) => (
-    <button className="row stack" data-row="" data-act="moveTo" data-id={id} data-c={cid} data-k={k} onClick={() => act.moveTo(id, cid)}>{name}<small><span>{a}</span><b>{b}</b></small></button>
+    <button className="row stack" data-row="" data-act="moveTo" data-id={id} data-c={cid} data-k={k} onClick={() => act.moveTo(id, cid)}>{name}<small>{a ? <span>{a}</span> : null}<b>{b}</b></small></button>
   );
   const fixed = (name: string, a: string, b: string) => <div className="row stack" data-row="">{name}<small><span>{a}</span><b>{b}</b></small></div>;
   let round: string | null = null;
@@ -192,10 +198,10 @@ function FormsCard() {
     <Card>
       <div data-drop=""><Back /><Title>Add forms</Title>
         {" "}<p className="q intro" data-later-note="">Forms are read, never stored in this browser, so after Add and place each file says file not added again.</p>
-        {" "}<div className="gap" data-rows="">{[...LATER, ...others].map((n) => <SlotRow key={n} name={n} s={ui.laterSlots} h={ui.laterHeld} />)}</div>
+        {" "}<div className="gap" data-rows="" aria-live="polite">{[...LATER, ...others].map((n) => <SlotRow key={n} name={n} s={ui.laterSlots} h={ui.laterHeld} />)}</div>
         {" "}<div className="links"><label className="link choose">Choose files<input type="file" multiple accept=".xlsx,.zip" data-k="later-files" onChange={(e) => act.laterFiles(e.target)} /></label></div>
-        {" "}{ui.laterFailed ? <p className="need gap" data-failed="">Couldn't place anyone. Nothing changed.</p> : null}
-        {" "}<div className="acts"><button className="btn fill" data-act="addLater" data-k="addLater" disabled={!canAdd()} onClick={act.addLater}>{ui.placing ? "Placing" : "Add and place"}</button></div></div>
+        {" "}{ui.laterFailed ? <p className="need gap" role="alert" data-failed="">Couldn't place anyone. Nothing changed.</p> : null}
+        {" "}<div className="acts"><button className="btn fill" aria-live="polite" data-act="addLater" data-k="addLater" disabled={!canAdd()} onClick={act.addLater}>{ui.placing ? "Placing" : "Add and place"}</button></div></div>
     </Card>
   );
 }
@@ -208,5 +214,5 @@ export function FrameView({ f }: { f: Frame }) {
     : f.k === "asked" ? <AskedCard id={f.id!} />
     : f.k === "history" ? <HistoryCard />
     : <FormsCard />;
-  return <div className="narrow">{inner}</div>;
+  return <div className="narrow"><Opened.Provider value={true}>{inner}</Opened.Provider></div>;
 }

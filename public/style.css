@@ -37,7 +37,8 @@ main.wrap { padding: 36px 24px 96px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 22px 0 10px; }
 
 .row { display: grid; gap: 16px; align-items: center; width: 100%; min-height: 52px; padding: 10px 0; text-align: left; border-bottom: 1px solid var(--rule); }
-button.row:hover { background: var(--hover); }
+/* Rows run edge to edge with the text, so a hover fill reaches 8px past each side without moving a column. */
+button.row:hover, .r-list[data-course]:hover, .r-set[data-act]:hover, .r-pick:hover { background: var(--hover); box-shadow: -8px 0 0 var(--hover), 8px 0 0 var(--hover); }
 .r-list { grid-template-columns: minmax(0, 1fr) 112px; padding: 0; }
 .r-list[data-course] { cursor: pointer; }
 .r-list[data-course]:hover { background: var(--hover); }
@@ -93,8 +94,9 @@ button.row:hover { background: var(--hover); }
 .group { margin-top: 22px; font-weight: 600; display: flex; justify-content: space-between; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
 
 .done { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--rule); }
-.done .wrap { display: flex; align-items: center; gap: 22px; min-height: 52px; font-size: 16px; color: var(--quiet); }
-.done span { flex: 1; min-width: 0; }
+.done .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; min-height: 52px; font-size: 16px; color: var(--quiet); }
+/* The saved line stays on one line; on a narrow window the links go under it instead. */
+.done span { flex: 1 0 auto; white-space: nowrap; }
 .done .link { font-size: 16px; }
 
 .r-slot { grid-template-columns: minmax(0, 1fr) 90px 150px 80px; padding: 3px 0; }
@@ -125,6 +127,10 @@ button.row:hover { background: var(--hover); }
 .endgap { margin-bottom: 28px; }
 
 .drop { padding: 28px 32px 32px; border: 2px dashed var(--line); border-radius: 10px; }
+/* Files dragged over the page: the place they will land turns blue. */
+.dragging .drop { border-color: var(--blue); background: #eef4fb; }
+.dragging .card [data-drop] { outline: 2px dashed var(--blue); outline-offset: 12px; border-radius: 4px; background: #eef4fb; box-shadow: 0 0 0 12px #eef4fb; }
+.ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
 .choose { display: inline-flex; align-items: center; margin-top: 8px; cursor: pointer; }
 .choose:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
 .links .choose { margin-top: 0; }

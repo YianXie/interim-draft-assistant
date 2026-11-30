@@ -28,18 +28,18 @@ export function Start() {
   return (
     <>
       <div className="narrow drop" data-drop="">
-        {" "}<h1 className="big" data-big="">{ui.buildFailed ? "Couldn't build a draft from these files" : startTab === "now" ? "Drop this year's files here" : "Drop last year's four files here"}</h1>
+        {" "}<h1 className="big" aria-live={ui.phase === "building" || ui.buildFailed ? "polite" : undefined} data-big="">{ui.buildFailed ? "Couldn't build a draft from these files" : startTab === "now" ? "Drop this year's files here" : "Drop last year's four files here"}</h1>
         {" "}<div className="links"><label className="link choose">Choose files<input type="file" multiple accept=".xlsx,.zip" data-k="files" onChange={(e) => act.files(e.target)} /></label>
         {" "}<button className="link sample" data-act="sample" onClick={act.sample}>Use sample data</button>
         {" "}<a className="link sample-zip" data-k="sample-zip" href={`sample/${startTab === "now" ? "sample-this-year.zip" : "sample-last-year.zip"}`} download>Download sample data</a></div>
         {" "}<StartTabs />
-        {" "}<div className={`gap${fitRow ? " tight" : ""}`} data-rows="" data-start-panel="now" hidden={startTab !== "now"}>
+        {" "}<div className={`gap${fitRow ? " tight" : ""}`} data-rows="" aria-live="polite" data-start-panel="now" hidden={startTab !== "now"}>
           {" "}<p className="q intro">Needed every year. round2.xlsx and singapore.xlsx are optional, since those forms come after Round 1: a form file left out counts as nobody having sent that form.</p>
           {" "}{now.map((n) => <SlotRow key={n} name={n} />)}</div>
-        {" "}<div className="gap" data-rows="" data-start-panel="past" hidden={startTab !== "past"}>
+        {" "}<div className="gap" data-rows="" aria-live="polite" data-start-panel="past" hidden={startTab !== "past"}>
           {" "}<p className="q intro">Optional: add all four or none. With them, each teacher's result last year is on their card and in the download, and anyone who got none of their choices last year is put on a top-4 choice first where the rules allow.</p>
           {" "}{past.map((n) => <SlotRow key={n} name={n} />)}</div>
-        {" "}<div className="acts"><button className="btn fill" data-act="build" data-k="build" disabled={!canBuild()} onClick={act.build}>{ui.phase === "building" ? "Building" : "Build"}</button></div>
+        {" "}<div className="acts"><button className="btn fill" aria-live="polite" data-act="build" data-k="build" disabled={!canBuild()} onClick={act.build}>{ui.phase === "building" ? "Building" : "Build"}</button></div>
         {" "}</div>
       {" "}<p className="narrow repo-line"><DocsLink cls="docs-link" /><RepoLink withText /></p>
     </>

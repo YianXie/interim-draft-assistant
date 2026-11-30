@@ -128,7 +128,7 @@ async function catchUp(msg: unknown) {
   if (openItem !== null) { const at = Mock.todo().findIndex((i) => todoKey(i) === openItem); if (at >= 0) view.idx = at; }
   render();
   // Forms picked on the Add forms card are read again against the draft as it now is; a placing just stopped still says so.
-  if (ui.laterHeld.size) { const failed = ui.laterFailed; addLaterFiles([]); ui.laterFailed = failed; render(); }
+  if (ui.laterHeld.size) addLaterFiles([], null, ui.laterFailed);
 }
 const todoKey = (i: TodoItem) => `${i.kind}:${"cid" in i ? i.cid : "tid" in i ? i.tid : ""}`;
 
@@ -232,12 +232,13 @@ function laterReset() {
   ui.laterRead = null;
   ui.laterFailed = false;
 }
-function addLaterFiles(list: FileList_, remove: string | null = null) {
+// failed: a placing that just stopped still says so; drawn straight away, its line is never taken out and put back.
+function addLaterFiles(list: FileList_, remove: string | null = null, failed = false) {
   if (ui.phase !== "draft") return;
   const files = Promise.resolve(list).then((l) => [...l].map(namedFor)), gen = laterGen;
   ui.laterReading += 1;
   ui.laterRead = null;
-  ui.laterFailed = false;
+  ui.laterFailed = failed;
   render();
   laterQueue = laterQueue.then(async () => {
     try {
@@ -259,7 +260,9 @@ export const canAdd = () => ui.phase === "draft" && ui.laterReading === 0 && !!u
 async function addLater() {
   if (!canAdd()) return;
   const read = ui.laterRead!;
+  // An earlier failure's line goes while placing, so a second failure puts it back and is heard.
   ui.placing = true;
+  ui.laterFailed = false;
   render();
   try {
     const highs = await solver();
@@ -395,10 +398,18 @@ export const act = {
 
 // A file, folder or zip dropped anywhere on the page counts, and never makes the browser navigate to it.
 // While the Add forms card is open, a drop goes to the card; otherwise to Start.
+// While files are dragged over the page, the body is marked so the place they will land shows it. Enter and leave fire for
+// every element crossed, so they are counted; the count is back to 0 when the files leave the window or are dropped.
 function listen() {
+  let over = 0;
+  const mark = () => document.body.classList.toggle("dragging", over > 0);
+  const files = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  window.addEventListener("dragenter", (e) => { if (files(e)) { over++; mark(); } });
+  window.addEventListener("dragleave", (e) => { if (files(e)) { over = Math.max(0, over - 1); mark(); } });
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => {
     e.preventDefault();
+    over = 0; mark();
     const list = dropped(e);
     if (ui.phase === "draft" && top_()?.k === "forms") addLaterFiles(list);
     else addFiles(list);

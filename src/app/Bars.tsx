@@ -15,7 +15,7 @@ export function TopBar() {
       {" "}<div className="tabs" role="tablist">{tab("todo", n ? `To do ${n}` : "To do")}{tab("teachers", "Teachers")}{tab("courses", "Courses")}</div>
       {" "}<div className="right">
         {" "}<button className="switch" role="switch" data-names="" data-k="names" aria-checked={Mock.state.namesOn} onClick={act.names}>Show names <span className="track"><span className="knob"></span></span></button>
-        {" "}<button className="plain" data-download="" data-k="download" title={Mock.state.namesOn ? "Download with names" : "Download with T numbers"} onClick={act.download}>{ui.downloadFailed ? "Download failed" : "Download"}</button>
+        {" "}<button className="plain" data-download="" data-k="download" title={Mock.state.namesOn ? "Download with names" : "Download with T numbers"} onClick={act.download}>Download<span aria-live="polite">{ui.downloadFailed ? " failed" : ""}</span></button>
         {" "}<RepoLink withText={false} />
         {" "}</div></div>
   );
@@ -25,7 +25,7 @@ export function TopBar() {
 function Saved() {
   const { savedVersion } = ui;
   const text = ui.loadFailed || ui.saveFailed ? "Not saved" : savedVersion === null ? "" : savedVersion === Mock.state.version ? "Saved in this browser" : "";
-  return <span data-saved="" data-version={savedVersion ?? undefined}>{text}</span>;
+  return <span role="status" data-saved="" data-version={savedVersion ?? undefined}>{text}</span>;
 }
 
 export function BottomLine() {
