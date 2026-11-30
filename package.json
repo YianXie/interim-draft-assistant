@@ -15,8 +15,8 @@
     "fixtures:fit": "node tools/make_fit.mjs && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --fit && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --past --fit",
     "fixtures:later": "node tools/make_later.mjs && uv run --python 3.14 --no-project --isolated --with ortools --with openpyxl tools/expected.py --later",
     "typecheck": "tsc -p .",
-    "check": "npm run build && tsc -p . && node --test tests/unit/ && playwright test && echo CHECK OK",
-    "check:final": "npm run build && tsc -p . && node --test tests/unit/ && playwright test --repeat-each=5 && echo CHECK OK"
+    "check": "npm run build && tsc -p . && node --test \"tests/unit/*.test.mjs\" && playwright test && echo CHECK OK",
+    "check:final": "npm run build && tsc -p . && node --test \"tests/unit/*.test.mjs\" && playwright test --repeat-each=5 && echo CHECK OK"
   },
   "dependencies": {
     "@playwright/test": "1.65.0",

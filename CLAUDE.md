@@ -33,7 +33,7 @@ Single tests:
 
 ```bash
 node --test tests/unit/solver.test.mjs
-node --test --test-name-pattern "some name" tests/unit/
+node --test --test-name-pattern "some name" "tests/unit/*.test.mjs"
 npm run build && npx playwright test tests/e2e/draft.spec.mjs
 ```
 
