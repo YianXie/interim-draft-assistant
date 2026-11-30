@@ -18,6 +18,7 @@ Its sample data and tests are invented: an invented school, invented people, inv
 - Double-click `start-server.command`. It installs the packages on first run, builds the page, starts the server on `http://127.0.0.1:4173`, and opens it in Chrome. Closing its window stops the server.
 - It also clears the downloaded-from-the-internet mark on its own folder, so only the first double-click of a downloaded ZIP needs macOS's Open Anyway. If the page is already running, it says so and asks before opening a second tab. If something else holds port 4173, it says so and stops.
 - Or in a terminal: `npm install`, `npm run build`, `npm run serve`, then open `http://127.0.0.1:4173`.
+- To work on the page: `npm run dev` serves it on `http://127.0.0.1:5173` and reloads as files change.
 
 ## Round 2 and Singapore later
 
@@ -64,7 +65,7 @@ Its sample data and tests are invented: an invented school, invented people, inv
 
 ## Check it
 
-- `npm run check` builds, runs the unit tests and the browser tests, and ends with `CHECK OK`.
+- `npm run check` builds, type-checks, runs the unit tests and the browser tests, and ends with `CHECK OK`.
 - `npm run check:final` does the same with the browser tests repeated five times.
 - Both start their own server on port 4173. With the demo already open there, run them on another port: `INTERIM_PORT=4174 npm run check`.
 - `docs/hand-checks.md` lists the seven checks done by hand.
