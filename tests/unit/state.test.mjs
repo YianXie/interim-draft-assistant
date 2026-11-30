@@ -150,19 +150,22 @@ test("snapshots hold only T numbers and course codes", () => {
   const c = running().find((x) => Mock.seatsLeft(x.id) > 0);
   Mock.move(a, c.id);
   Mock.leave([b]);
+  Mock.leaveShort(running().find((x) => Mock.sponsors(x.id).length < x.seats).id);
   Mock.restore(1);
   Mock.undo();
   const tids = new Set(school.teachers.map((t) => t.id));
   const cids = new Set(school.courses.map((x) => x.id));
   const ok = (s) => tids.has(s) || cids.has(s);
   for (const snap of Mock.history()) {
-    assert.deepEqual(Object.keys(snap).sort(), ["event", "moved", "left", "placements", "prev", "version", "when"].sort());
+    assert.deepEqual(Object.keys(snap).sort(), ["event", "moved", "left", "placements", "prev", "short", "version", "when"].sort());
     assert.ok(!Number.isNaN(Date.parse(snap.when)));
     for (const [t, cid] of Object.entries(snap.placements)) assert.ok(tids.has(t) && (cid === null || cids.has(cid)));
     for (const [t, from] of snap.moved) assert.ok(tids.has(t) && (from === null || cids.has(from)));
     for (const t of snap.left) assert.ok(tids.has(t));
+    for (const x of snap.short) assert.ok(cids.has(x));
     const e = snap.event;
-    assert.ok(["build", "move", "leave", "restore", "undo"].includes(e.type));
+    assert.ok(["build", "move", "leave", "short", "restore", "undo"].includes(e.type));
+    if (e.type === "short") assert.ok(cids.has(e.c));
     if (e.type === "move") { assert.ok(tids.has(e.t)); assert.ok(e.to === null || cids.has(e.to)); }
     if (e.type === "leave") e.t.forEach((t) => assert.ok(ok(t)));
     if (e.type === "restore") assert.equal(typeof e.v, "number");
@@ -367,4 +370,85 @@ test("describe a forms event", () => {
   assert.equal(say(["Round 2"], 7), "Added Round 2 forms, placed 7");
   assert.equal(say(["Singapore"], 3), "Added Singapore forms, placed 3");
   assert.equal(say(["Round 2", "Singapore"], 9), "Added Round 2 and Singapore forms, placed 9");
+});
+
+// The fixture's short courses: one needs a certificate held only by its own sponsor, the others need none.
+const shortCourses = () => running().filter((c) => Mock.sponsors(c.id).length < c.seats);
+
+test("leave short takes a short course off the To do, keeps it short, and Undo brings it back", () => {
+  fresh();
+  const c = shortCourses()[0], before = Mock.todo().length, sponsors = Mock.sponsors(c.id);
+  Mock.leaveShort(c.id);
+  assert.equal(Mock.todo().length, before - 1);
+  assert.ok(!Mock.todo().some((i) => i.kind === "course" && i.cid === c.id));
+  assert.deepEqual(Mock.sponsors(c.id), sponsors, "nobody moves");
+  assert.deepEqual(Mock.courseFlags(c.id).map((f) => f.level), ["check"], "still says it is short, not as a need");
+  assert.equal(Mock.describe(Mock.history()[0]), `Left ${c.name} short`);
+  const v = Mock.state.version;
+  Mock.leaveShort(c.id);
+  assert.equal(Mock.state.version, v, "a second time changes nothing");
+  Mock.undo();
+  assert.ok(Mock.todo().some((i) => i.kind === "course" && i.cid === c.id));
+  assert.equal(Mock.courseFlags(c.id)[0].level, "needs");
+});
+
+test("only a running short course can be left short", () => {
+  fresh();
+  const v = Mock.state.version;
+  Mock.leaveShort(running().find((c) => Mock.sponsors(c.id).length >= c.seats).id);
+  Mock.leaveShort(school.courses.find((c) => !c.running).id);
+  Mock.leaveShort("no such course");
+  assert.equal(Mock.state.version, v);
+});
+
+test("a move on or off a course left short asks again", () => {
+  fresh();
+  const [a, b] = shortCourses().filter((c) => !c.needs);
+  Mock.leaveShort(a.id);
+  Mock.leaveShort(b.id);
+  const onTodo = (c) => Mock.todo().some((i) => i.kind === "course" && i.cid === c.id);
+  const free = school.teachers.find((t) => !Mock.placedOn(t.id));
+  Mock.move(free.id, a.id);
+  assert.ok(!Mock.state.short.has(a.id) && (Mock.sponsors(a.id).length >= a.seats || onTodo(a)), "a move onto it");
+  assert.ok(Mock.state.short.has(b.id) && !onTodo(b), "a move elsewhere keeps the other mark");
+  Mock.move(free.id, b.id);
+  assert.ok(!Mock.state.short.has(b.id), "a move onto the other");
+  Mock.leaveShort(b.id);
+  Mock.move(free.id, null);
+  assert.ok(!Mock.state.short.has(b.id) && onTodo(b), "a move off it");
+});
+
+test("a course left short is restored with its version, and older versions without the mark load as none", () => {
+  fresh();
+  const c = shortCourses()[0];
+  Mock.leaveShort(c.id);
+  const saved = Mock.history();
+  Mock.init(school, saved);
+  assert.ok(Mock.state.short.has(c.id));
+  Mock.init(school, saved.map(({ short, ...rest }) => rest));
+  assert.equal(Mock.state.short.size, 0);
+  assert.ok(Mock.todo().some((i) => i.kind === "course" && i.cid === c.id));
+});
+
+test("othersQualify: false only when nobody outside the course holds its certificate", () => {
+  fresh();
+  for (const c of running()) {
+    const expect = !c.needs || school.teachers.some((t) => Mock.placedOn(t.id) !== c.id && t.certificates.includes(c.needs));
+    assert.equal(Mock.othersQualify(c.id), expect, c.id);
+  }
+  assert.ok(running().some((c) => !Mock.othersQualify(c.id)), "the fixture has such a course");
+});
+
+test("addForms clears left short only on a course it places someone on", async () => {
+  const { base, firstDraft, read } = await roundOne();
+  Mock.init(base);
+  Mock.build(firstDraft);
+  const [a, b] = Mock.courses().filter((c) => !c.needs && Mock.sponsors(c.id).length < c.seats);
+  assert.ok(a && b, "two short courses that need no certificate");
+  Mock.leaveShort(a.id);
+  Mock.leaveShort(b.id);
+  const t = base.teachers.find((x) => !Mock.placedOn(x.id));
+  Mock.addForms(read.school, [[t.id, a.id]], ["Round 2"], []);
+  assert.ok(!Mock.state.short.has(a.id), "a later form placing someone there asks again");
+  assert.ok(Mock.state.short.has(b.id), "a course nobody was placed on stays left short");
 });

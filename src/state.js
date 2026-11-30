@@ -9,14 +9,15 @@ const S = { listeners: [], snapListeners: [] };
 const on = (fn) => S.listeners.push(fn);
 const onSnapshot = (fn) => S.snapListeners.push(fn);
 const emit = () => S.listeners.forEach((f) => f());
-const load = (snap) => Object.assign(S, { placements: { ...snap.placements }, moved: new Map(snap.moved), left: new Set(snap.left) });
+// short is newer than the first saved versions, so a version without it has no course left short.
+const load = (snap) => Object.assign(S, { placements: { ...snap.placements }, moved: new Map(snap.moved), left: new Set(snap.left), short: new Set(snap.short || []) });
 
 // Load a School. With saved Snapshots the newest is restored; without, the state stays empty until build(). Listeners stay registered.
 function init(school, snapshots) {
   D = school;
   T = new Map(D.teachers.map((t) => [t.id, t]));
   C = new Map(D.courses.map((c) => [c.id, c]));
-  Object.assign(S, { placements: {}, moved: new Map(), left: new Set(), namesOn: false, version: 0, savedAt: "", history: [] });
+  Object.assign(S, { placements: {}, moved: new Map(), left: new Set(), short: new Set(), namesOn: false, version: 0, savedAt: "", history: [] });
   if (snapshots && snapshots.length) {
     S.history = [...snapshots].sort((a, b) => b.version - a.version);
     load(S.history[0]);
@@ -26,11 +27,12 @@ function init(school, snapshots) {
   emit();
 }
 
-// Every change is one new Snapshot: who is placed where, who was moved by hand, who was left unplaced. T numbers and course codes only.
+// Every change is one new Snapshot: who is placed where, who was moved by hand, who was left unplaced, which courses were
+// left short. T numbers and course codes only.
 function append(event, prev) {
   const version = S.history.length ? S.history[0].version + 1 : 1;
   const when = new Date().toISOString();
-  const snap = { version, prev, when, event, placements: { ...S.placements }, moved: [...S.moved], left: [...S.left] };
+  const snap = { version, prev, when, event, placements: { ...S.placements }, moved: [...S.moved], left: [...S.left], short: [...S.short] };
   S.history.unshift(snap);
   S.version = version;
   S.savedAt = fmtTime(when);
@@ -44,6 +46,7 @@ function build(draft) {
   S.placements = Object.fromEntries(D.teachers.map((t) => [t.id, (draft && draft[t.id]) || null]));
   S.moved = new Map();
   S.left = new Set();
+  S.short = new Set();
   S.history = [];
   append({ type: "build" }, null);
 }
@@ -179,8 +182,10 @@ function courseFlags(cid) {
   const c = C.get(cid);
   const list = sponsors(cid);
   const out = [];
-  if (list.length === 0) out.push({ level: "needs", text: `Needs sponsors: 0 of ${c.seats}` });
-  else if (list.length < c.seats) out.push({ level: "needs", text: `Needs sponsors: ${list.length} of ${c.seats}` });
+  // A course the office left short still says so, but no longer as something that needs them.
+  const level = S.short.has(cid) ? "check" : "needs";
+  if (list.length === 0) out.push({ level, text: `Needs sponsors: 0 of ${c.seats}` });
+  else if (list.length < c.seats) out.push({ level, text: `Needs sponsors: ${list.length} of ${c.seats}` });
   if (list.length > c.seats) out.push({ level: "check", text: `Over by ${list.length - c.seats}` });
   if (list.some(noCert)) out.push({ level: "needs", text: "Certificate missing" });
   return out;
@@ -188,10 +193,10 @@ function courseFlags(cid) {
 
 // What still needs the office, in the order it is shown: offered courses that are short, empty, over their seats or have a
 // sponsor without the certificate, people with a form not placed, then one group for everyone with no form who is not placed.
-// Anyone the office left unplaced is done.
+// Anyone the office left unplaced is done, and so is a course it left short, unless a hand move also put it past a rule.
 function todo() {
   if (!S.history.length) return [];
-  const out = courses().filter((c) => sponsors(c.id).length < c.seats || pastRule(c.id)).map((c) => ({ kind: "course", cid: c.id }));
+  const out = courses().filter((c) => (sponsors(c.id).length < c.seats && !S.short.has(c.id)) || pastRule(c.id)).map((c) => ({ kind: "course", cid: c.id }));
   const open = D.teachers.filter((t) => !S.placements[t.id] && !S.left.has(t.id));
   for (const t of open) if (t.submitted) out.push({ kind: "teacher", tid: t.id });
   const noForm = open.filter((t) => !t.submitted).map((t) => t.id);
@@ -229,6 +234,12 @@ function optionsFor(tid) {
   }).sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
 }
 
+// Whether anyone not already sponsoring this course holds the certificate it needs. True for a course that needs none.
+const othersQualify = (cid) => {
+  const c = C.get(cid);
+  return !c.needs || D.teachers.some((t) => S.placements[t.id] !== cid && t.certificates.includes(c.needs));
+};
+
 // Everyone who asked for this course, best choice first.
 function whoAsked(cid) {
   return D.teachers.map((t) => ({ tid: t.id, p: choice(t.id, cid) })).filter((x) => x.p).sort((a, b) => score(b.p) - score(a.p))
@@ -240,6 +251,10 @@ function move(tid, cid) {
   const to = cid || null;
   if (!T.has(tid) || (to && !C.has(to)) || (S.placements[tid] || null) === to) return;
   if (!S.moved.has(tid)) S.moved.set(tid, S.placements[tid] || null);
+  // A course left short is the office's call on its sponsors as they were: a move on or off it asks again.
+  const from = S.placements[tid];
+  if (from) S.short.delete(from);
+  if (to) S.short.delete(to);
   S.placements[tid] = to;
   if (to) S.left.delete(tid); else S.left.add(tid);
   append({ type: "move", t: tid, to }, shown());
@@ -250,6 +265,13 @@ function leave(tids) {
   if (!ids.length) return;
   ids.forEach((id) => S.left.add(id));
   append({ type: "leave", t: ids }, shown());
+}
+// The office decides this course runs short of sponsors. Only a short course can be left short.
+function leaveShort(cid) {
+  const c = C.get(cid);
+  if (!c || !c.running || S.short.has(cid) || sponsors(cid).length >= c.seats) return;
+  S.short.add(cid);
+  append({ type: "short", c: cid }, shown());
 }
 const canUndo = () => S.history.length > 0 && S.history[0].prev !== null;
 // Back to the version the newest one replaced. That is written as a new version whose own prev is that version's prev.
@@ -275,7 +297,7 @@ function addForms(school, pairs, rounds, senders) {
   D = school;
   T = new Map(D.teachers.map((t) => [t.id, t]));
   C = new Map(D.courses.map((c) => [c.id, c]));
-  for (const [t, c] of pairs) { S.placements[t] = c; S.moved.delete(t); }
+  for (const [t, c] of pairs) { S.placements[t] = c; S.moved.delete(t); S.short.delete(c); }
   // A sender comes back to the To do, unless the office moved them to Not placed by hand.
   const sent = new Set(senders), off = new Set(handOff());
   for (const id of [...S.left]) if (S.placements[id] || (sent.has(id) && !off.has(id))) S.left.delete(id);
@@ -290,10 +312,11 @@ function describe(snap) {
   if (e.type === "build") return "First draft built from the forms";
   if (e.type === "move") return `Moved ${label(e.t)} to ${where(e.to)}`;
   if (e.type === "leave") return e.t.length === 1 ? `Left ${label(e.t[0])} unplaced` : `Left ${e.t.length} people unplaced`;
+  if (e.type === "short") return `Left ${C.get(e.c).name} short`;
   if (e.type === "forms") return `Added ${e.rounds.join(" and ")} forms, placed ${e.placed}`;
   if (e.type === "restore") return `Restored version ${e.v}`;
   return "Undid the last change";
 }
 
 export const Mock = { state: S, school: () => D, on, onSnapshot, init, build, teacher, course, teachers, courses, allCourses, label, contact, placedOn, sponsors, seatsLeft, choice, choiceText, past, lastYear, lastYearLine, thisYear, fit, fitLine, fitSearch, fitTags, status, reason,
-  teacherFlags, courseFlags, noCert, todo, summary, optionsFor, whoAsked, move, leave, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };
+  teacherFlags, courseFlags, noCert, todo, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };

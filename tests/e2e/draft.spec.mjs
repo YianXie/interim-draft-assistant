@@ -356,6 +356,31 @@ test("every To do item fits first, the big line equals the number of items, the 
   for (const text of await lines.allTextContents()) { expect(text).toContain(today); expect(text).toMatch(/\d{1,2}:\d{2}/); }
 });
 
+test("a course nobody else can fill says why, and Leave short takes it off the To do until Undo", async ({ page }) => {
+  watchPage(page);
+  await goBuild(page);
+  await toItem(page, /Nobody else has a scuba certificate$/);
+  const course = await page.locator("#main h2").innerText();
+  await measure(page, "first");
+  await page.getByRole("button", { name: "Leave short" }).click();
+  await expect(page.locator("[data-big]")).toHaveText(`${TODO_COUNT - 1} things need you`);
+  await expect(page.locator(".todo-nav")).not.toContainText(course);
+  await expect(page.locator("[data-saved]")).toHaveText("Saved in this browser");
+  // Still on the Courses list, saying it is short, no longer in red, and with nothing more to decide.
+  await tab(page, "Courses").click();
+  const row = page.locator("#main [data-row][data-course]", { hasText: course });
+  await expect(row.locator(".q", { hasText: "Needs 1 sponsor" })).toBeVisible();
+  await row.click();
+  await expect(page.locator("#main .under")).toHaveClass(/\bq\b/);
+  await expect(page.getByRole("button", { name: "Leave short" })).toHaveCount(0);
+  await page.getByRole("button", { name: "History" }).click();
+  await expect(page.getByText(`Left ${course} short`)).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await tab(page, /^To do/).click();
+  await expect(page.locator("[data-big]")).toHaveText(`${TODO_COUNT} things need you`);
+  await expect(page.locator(".todo-nav")).toContainText(course);
+});
+
 test("a teacher's card moves them, and the move screen has Not placed", async ({ page }) => {
   await goBuild(page);
   await tab(page, "Teachers").click();

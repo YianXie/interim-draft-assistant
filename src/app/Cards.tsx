@@ -119,6 +119,10 @@ function FillRows({ cid }: { cid: string }) {
 
 export function CourseBody({ cid }: { cid: string }) {
   const c = Mock.course(cid), list = Mock.sponsors(cid), short = list.length < c.seats, over = list.length > c.seats;
+  // Left short by the office: still shown, no longer red, and not offered again. When nobody else holds the certificate,
+  // the line says so, since no move can fill the seat.
+  const left = short && Mock.state.short.has(cid);
+  const needs = !short || !c.needs ? "" : Mock.othersQualify(cid) ? `. Needs ${c.needs.toLowerCase()}` : `. Nobody else has ${/^[aeiou]/i.test(c.needs) ? "an" : "a"} ${c.needs.toLowerCase()}`;
   const asked = Mock.whoAsked(cid).filter((x) => !x.placedHere);
   const sponsorRow = (t: string) => {
     // A sponsor here without the course's certificate: their row says so in place of their choice.
@@ -132,10 +136,11 @@ export function CourseBody({ cid }: { cid: string }) {
   return (
     <>
       <Title>{c.name}</Title>
-      {" "}<p className={`under ${short || over ? "need" : "q"}`}>{`${list.length} of ${many(c.seats, "sponsor")}${short && c.needs ? `. Needs ${c.needs.toLowerCase()}` : ""}`}</p>
+      {" "}<p className={`under ${(short && !left) || over ? "need" : "q"}`}>{`${list.length} of ${many(c.seats, "sponsor")}${needs}`}</p>
       {" "}{list.length ? <div className="gap" data-rows="">{list.map(sponsorRow)}</div> : null}
       {" "}{short ? <FillRows cid={cid} /> : null}
       {" "}{asked.length ? <div className="links"><button className="link" data-act="open" data-to="asked" data-id={cid} data-k="wa" onClick={() => act.open("asked", cid)}>{`Who asked ${asked.length}`}</button></div> : null}
+      {" "}{short && !left ? <div className="acts"><button className="btn" data-act="leaveShort" data-c={cid} data-k="ls" onClick={() => act.leaveShort(cid)}>Leave short</button></div> : null}
     </>
   );
 }

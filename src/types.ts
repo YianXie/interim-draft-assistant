@@ -37,6 +37,7 @@ export interface Snapshot {
   placements: Record<string, string | null>;
   moved: [string, string | null][];
   left: string[];
+  short?: string[]; // absent in versions saved before courses could be left short
 }
 
 export interface Flag { level: "needs" | "check" | "info"; text: string }

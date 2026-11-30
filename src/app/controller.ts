@@ -387,6 +387,7 @@ export const act = {
   pick(i: number) { view.idx = i; render(); },
   moveTo(id: string, c: string) { Mock.move(id, c || null); if (top_() && top_()!.k === "move") pop(); },
   leave(id: string) { Mock.leave([id]); },
+  leaveShort(cid: string) { Mock.leaveShort(cid); },
   leaveGroup() { Mock.leave((Mock.todo().find((i) => i.kind === "noForm") as { tids: string[] } | undefined)?.tids ?? []); },
   restore(v: number) { Mock.restore(v); },
   undo() { Mock.undo(); },

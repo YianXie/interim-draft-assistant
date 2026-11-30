@@ -7,6 +7,7 @@ export interface MockState {
   placements: Record<string, string | null>;
   moved: Map<string, string | null>;
   left: Set<string>;
+  short: Set<string>;
   namesOn: boolean;
   version: number;
   savedAt: string;
@@ -54,8 +55,10 @@ export interface MockApi {
   summary(): Summary;
   optionsFor(tid: string): Option[];
   whoAsked(cid: string): Asked[];
+  othersQualify(cid: string): boolean;
   move(tid: string, cid: string | null): void;
   leave(tids: string[]): void;
+  leaveShort(cid: string): void;
   addForms(school: School, pairs: Pair[], rounds: string[], senders: string[]): void;
   undo(): void;
   canUndo(): boolean;

@@ -66,9 +66,9 @@ The inline `<style>` block from `flow.html` moves as is to `style.css`; the only
 
 - **Start:** one drop zone, at most 80 words. No school name or year, since the office loads its own files (changed 2026-11-22 by the owner; it said "Invented school" and "Interim 2028").
 - **Tabs:** To do (opens first, one item at a time), Teachers, Courses. The big line says how many To do items are left.
-- **To do items:** short or empty offered courses, and courses a hand move left over their seats or with a sponsor who lacks the certificate (added 2026-11-23 by the owner); people with a form not placed; one single group item for everyone with no form who isn't placed, with "Leave them unplaced".
+- **To do items:** short or empty offered courses, and courses a hand move left over their seats or with a sponsor who lacks the certificate (added 2026-11-23 by the owner); people with a form not placed; one single group item for everyone with no form who isn't placed, with "Leave them unplaced". A short course has "Leave short", which takes it off To do until a move on or off it; when nobody else holds the certificate it needs, its line says so in place of "Needs …" (added 2026-11-30 by the owner).
 - **Top bar:** the words "Interim Draft Assistant" (was "Invented school" until 2026-11-22), Show names (off at start) and Download. **Bottom line:** "Saved in this browser", Undo.
-- **Editing:** Move to (including Not placed), Move here on short courses, Leave unplaced, Undo. A move that breaks a rule shows a warning and stands.
+- **Editing:** Move to (including Not placed), Move here on short courses, Leave unplaced, Leave short, Undo. A move that breaks a rule shows a warning and stands.
 - **Reason per teacher:** recomputed from the current draft, at most 20 words, names no other teacher. A moved teacher shows only "Moved by the office" and their choice. A running course with a free seat gets its own sentence, not "too few sponsors to run".
 - **History:** a plain list with Restore, which writes a new version. Start over wipes everything.
 
@@ -78,7 +78,7 @@ Playwright does the real upload and reaches each screen, then evaluates the `INS
 
 ## Saving
 
-IndexedDB, loaded before page code starts: one record of the parsed upload (with names; Add forms replaces it and keeps the snapshots), one snapshot of the Build result, then one snapshot per edit. A snapshot holds who is placed where, who was moved by hand, who was left unplaced, and history entries as T numbers and course codes only. Words are built when shown or exported, so history follows the names switch. Reload shows the same draft with no re-upload.
+IndexedDB, loaded before page code starts: one record of the parsed upload (with names; Add forms replaces it and keeps the snapshots), one snapshot of the Build result, then one snapshot per edit. A snapshot holds who is placed where, who was moved by hand, who was left unplaced, which courses were left short, and history entries as T numbers and course codes only. Words are built when shown or exported, so history follows the names switch. Reload shows the same draft with no re-upload.
 
 ## Download
 
