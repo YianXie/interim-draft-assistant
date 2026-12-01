@@ -1,14 +1,14 @@
 // The page's state and everything it does, outside React. The components in this folder only read it and call these
 // actions. render() draws the page again at once, as the page always has: by the time it returns the screen is up to date.
 import { flushSync } from "react-dom";
-import { Mock } from "../state.js";
-import { parseFiles, readForms, slotName, SLOTS, PAST_SLOTS, FIT } from "../import.js";
-import { loadHighs, solveDraft, toDraft } from "../solver.js";
-import { recheck, newProblems } from "../recheck.js";
-import { sheetsFor, fileName } from "../export.js";
-import { expand } from "../drop.js";
-import { writeBook } from "../xlsx.js";
-import { addSnapshot, loadAll, replaceUpload, saveUpload, wipe } from "../store.js";
+import { Mock } from "../state.ts";
+import { parseFiles, readForms, slotName, SLOTS, PAST_SLOTS, FIT } from "../import.ts";
+import { loadHighs, solveDraft, toDraft } from "../solver.ts";
+import { recheck, newProblems } from "../recheck.ts";
+import { sheetsFor, fileName } from "../export.ts";
+import { expand } from "../drop.ts";
+import { writeBook } from "../xlsx.ts";
+import { addSnapshot, loadAll, replaceUpload, saveUpload, wipe } from "../store.ts";
 import type { HeldFile, NamedFile, Pair, School, Slots, Snapshot, TodoItem } from "../types";
 
 export type Phase = "loading" | "start" | "building" | "draft";

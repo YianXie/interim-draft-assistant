@@ -1,4 +1,4 @@
-// The documentation page at /docs. vite.config.mjs draws it once, to plain HTML: the page itself runs no script.
+// The documentation page at /docs. vite.config.ts draws it once, to plain HTML: the page itself runs no script.
 export function Docs() {
   return (
     <>

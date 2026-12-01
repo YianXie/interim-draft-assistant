@@ -2,7 +2,7 @@
 import { act, view } from "./controller";
 import { CourseBody, NoFormBody, TeacherBody } from "./Cards";
 import { many, shortNeed, worst } from "./text";
-import { Mock } from "../state.js";
+import { Mock } from "../state.ts";
 import type { TodoItem } from "../types";
 
 export function BigLine() {

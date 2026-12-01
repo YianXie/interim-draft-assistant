@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef } from "react";
 import { act, byId, renderCount, sortOf, view, type List } from "./controller";
 import { BigLine } from "./Todo";
 import { shortNeed, teacherOrder, who, worst } from "./text";
-import { Mock } from "../state.js";
-import { RESULT_LABEL } from "../past.js";
+import { Mock } from "../state.ts";
+import { RESULT_LABEL } from "../past.ts";
 import type { Course, Teacher } from "../types";
 
 interface Col<T> { key: string; label: string; val: (x: T) => string | number }

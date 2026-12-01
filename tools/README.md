@@ -2,7 +2,7 @@
 
 `fit.xlsx` is the optional seventh file on Start. It lists what teachers wrote about themselves (a language, a certificate, experience, a skill or a limitation), one fact per row, tied to a course when the teacher tied it to one. The draft uses it only as the last tie-break, and each teacher's panel shows it.
 
-`tools/reader.mjs` writes it. It sends each written answer to a model running in Ollama on your own machine. The page never calls a model, and the reader is never run by the tests. Every row it writes has to be checked by a person before it goes on Start.
+`tools/reader.ts` writes it. It sends each written answer to a model running in Ollama on your own machine. The page never calls a model, and the reader is never run by the tests. Every row it writes has to be checked by a person before it goes on Start.
 
 ## Before you start
 
@@ -21,7 +21,7 @@
 From this repository's folder on the Mac Mini:
 
 ```bash
-node tools/reader.mjs --dir ~/interim-real/six --out ~/interim-real/fit.xlsx --model qwen3.5:27b
+node tools/reader.ts --dir ~/interim-real/six --out ~/interim-real/fit.xlsx --model qwen3.5:27b
 ```
 
 - `--dir` is the folder with the six. That can be the converter's `--out` folder; its `convert-report.txt` is ignored.

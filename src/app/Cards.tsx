@@ -3,8 +3,8 @@ import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { act, byId, canAdd, ui, type Frame } from "./controller";
 import { SlotRow } from "./Files";
 import { longChoice, many, PANEL_WORDS, warns, whenOf, wordsIn } from "./text";
-import { Mock } from "../state.js";
-import { LATER } from "../import.js";
+import { Mock } from "../state.ts";
+import { LATER } from "../import.ts";
 import type { Asked } from "../types";
 
 const Card = ({ children }: { children: ReactNode }) => <section className="card" data-panel="">{children}</section>;
