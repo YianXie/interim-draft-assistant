@@ -1,4 +1,4 @@
-// The whole /docs file, drawn once by vite.config.mjs (at build, and for each request under npm run dev). The head is written out as it is: the policy must stay its first element.
+// The whole /docs file, drawn once by vite.config.ts (at build, and for each request under npm run dev). The head is written out as it is: the policy must stay its first element.
 import { renderToStaticMarkup } from "react-dom/server";
 import { Docs } from "./Docs";
 

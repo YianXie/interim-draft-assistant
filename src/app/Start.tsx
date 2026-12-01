@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { act, canBuild, KNOWN, ui } from "./controller";
 import { DocsLink, RepoLink, SlotRow } from "./Files";
-import { SLOTS, PAST_SLOTS, FIT } from "../import.js";
+import { SLOTS, PAST_SLOTS, FIT } from "../import.ts";
 
 function StartTabs() {
   const { slots } = ui;

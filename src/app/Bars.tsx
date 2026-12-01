@@ -1,7 +1,7 @@
 // The top bar and the bottom line, around every screen of a built draft.
 import { act, ui, view, type Tab } from "./controller";
 import { DocsLink, RepoLink } from "./Files";
-import { Mock } from "../state.js";
+import { Mock } from "../state.ts";
 
 export function TopBar() {
   const s = Mock.summary(), n = Mock.todo().length;

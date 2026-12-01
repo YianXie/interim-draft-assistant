@@ -1,7 +1,7 @@
 // A file's row, as Start and the Add forms card list it, and the links both screens share.
 import { act, ui } from "./controller";
 import { many } from "./text";
-import { OPTIONAL, PAST_SLOTS, FIT } from "../import.js";
+import { OPTIONAL, PAST_SLOTS, FIT } from "../import.ts";
 import type { ReactNode } from "react";
 import type { HeldFile, Slots } from "../types";
 

@@ -1,9 +1,9 @@
-// The shapes the page works with, as src/import.js and src/state.js make them. Types only: nothing here runs.
+// The shapes the page works with, as src/import.ts and src/state.ts make them. Types only: nothing here runs.
 export type Round = "Round 1" | "Round 2" | "Singapore";
 
 export interface Pref { course: string; rank: number; round: Round }
 export interface FitRow { course: string | null; kind: string; fact: string; quote: string }
-export interface LastYear { result: string; rank?: number }
+export interface LastYear { result: string; rank?: number | null; round?: Round | null }
 
 export interface Teacher {
   id: string;
@@ -24,7 +24,7 @@ export interface School {
   courses: Course[];
   teachers: Teacher[];
   fit?: boolean;
-  past?: { unmatched: unknown[] };
+  past?: { unmatched: string[] };
 }
 
 export type Pair = [string, string];
@@ -54,3 +54,7 @@ export interface Asked { tid: string; choice: string; placedHere: boolean; place
 export interface NamedFile { name: string; arrayBuffer: () => Promise<ArrayBuffer> }
 export interface HeldFile { name: string; bytes: Uint8Array }
 export type Slots = Record<string, string>;
+
+// One cell of a workbook as src/xlsx.ts reads and writes it, and one sheet: its name and its rows.
+export type Cell = string | number | boolean | Date | null;
+export interface Sheet { name: string; rows: Cell[][] }

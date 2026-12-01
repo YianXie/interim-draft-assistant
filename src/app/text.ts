@@ -1,5 +1,5 @@
 // Words the screens share, worked out from the draft as it is now.
-import { Mock } from "../state.js";
+import { Mock } from "../state.ts";
 import type { Flag, Option } from "../types";
 
 export const many = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;

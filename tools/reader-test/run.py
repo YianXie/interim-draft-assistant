@@ -11,7 +11,7 @@ CASEMOD = sys.argv[4] if len(sys.argv) > 4 else "cases"
 CASES = importlib.import_module(CASEMOD).CASES
 TWICE = (sys.argv[5] if len(sys.argv) > 5 else "twice") == "twice"
 FORMAT = os.environ.get("FORMAT")
-# Same words as FIX_JSON in tools/reader/read.mjs: sent with a reply that is not valid JSON, as the one retry.
+# Same words as FIX_JSON in tools/reader/read.ts: sent with a reply that is not valid JSON, as the one retry.
 FIX_JSON = "That reply is not valid JSON, so it could not be read. Send the same tags again as valid JSON only, in the shape asked for, with nothing else."
 def call(c, prior=()):
     body = {"model": MODEL, "stream": False, "think": False, "options": {"temperature": 0, "seed": 1},
@@ -25,7 +25,7 @@ def parse(raw):
     s = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
     d = json.loads(s)
     return d["tags"] if "tags" in d else [t for x in d["sentences"] for t in x.get("tags", [])]
-# Same as salvageTags in tools/reader/check.mjs: each tag is a flat object, so it can be read on its own when the
+# Same as salvageTags in tools/reader/check.ts: each tag is a flat object, so it can be read on its own when the
 # brackets around it are broken. Used only after the retry, as the reader does.
 def salvage(raw):
     s = re.sub(r"\[\s*\]\s*\]", "[]", raw or "")
