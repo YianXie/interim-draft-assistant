@@ -53,6 +53,7 @@ export interface MockApi {
   courseFlags(cid: string): Flag[];
   noCert(tid: string): string;
   todo(): TodoItem[];
+  done(): TodoItem[];
   summary(): Summary;
   optionsFor(tid: string): Option[];
   whoAsked(cid: string): Asked[];
@@ -286,6 +287,23 @@ function todo(): TodoItem[] {
   return out;
 }
 
+// What was on the To do in some saved version and is not now, so the list beside the open item can show it as done.
+// The No form group carries the people it held the last time it was on the list. Worked out again only after a change.
+const todoKey = (i: TodoItem) => `${i.kind}:${"cid" in i ? i.cid : "tid" in i ? i.tid : ""}`;
+let doneCache: { top: Snapshot | null; school: School | null; items: TodoItem[] } = { top: null, school: null, items: [] };
+function done(): TodoItem[] {
+  if (doneCache.top === S.history[0] && doneCache.school === D) return doneCache.items;
+  const now = { placements: S.placements, moved: S.moved, left: S.left, short: S.short };
+  const open = new Set(todo().map(todoKey)), was = new Map<string, TodoItem>();
+  for (const snap of [...S.history].reverse()) {
+    load(snap);
+    for (const i of todo()) if (!open.has(todoKey(i)) && (i.kind !== "teacher" || T.has(i.tid)) && (i.kind !== "course" || C.get(i.cid)?.running)) was.set(todoKey(i), i);
+  }
+  Object.assign(S, now);
+  doneCache = { top: S.history[0] ?? null, school: D, items: [...was.values()] };
+  return doneCache.items;
+}
+
 function summary(): Summary {
   const placed = D.teachers.filter((t) => S.placements[t.id]);
   const ranked = placed.filter((t) => t.submitted && choice(t.id, S.placements[t.id]!));
@@ -400,10 +418,5 @@ function describe(snap: Snapshot) {
   return "Undid the last change";
 }
 
-<<<<<<< HEAD:src/state.ts
 export const Mock: MockApi = { state: S, school: () => D, on, onSnapshot, init, build, teacher, course, teachers, courses, allCourses, label, contact, placedOn, sponsors, seatsLeft, choice, choiceText, past, lastYear, lastYearLine, thisYear, fit, fitLine, fitSearch, fitTags, status, reason,
-  teacherFlags, courseFlags, noCert, todo, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };
-=======
-export const Mock = { state: S, school: () => D, on, onSnapshot, init, build, teacher, course, teachers, courses, allCourses, label, contact, placedOn, sponsors, seatsLeft, choice, choiceText, past, lastYear, lastYearLine, thisYear, fit, fitLine, fitSearch, fitTags, status, reason,
   teacherFlags, courseFlags, noCert, todo, done, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };
->>>>>>> 050a8b6 (feat: a To do item dealt with stays in the side list, its number now a check):src/state.js

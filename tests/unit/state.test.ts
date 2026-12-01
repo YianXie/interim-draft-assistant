@@ -465,7 +465,7 @@ test("done: what left the To do, with the people the No form group held, back to
   const one = expectedTodo(draft).teachers[0];
   Mock.leave([one]);
   assert.deepEqual(Mock.done(), [{ kind: "teacher", tid: one }]);
-  const group = Mock.todo().find((i) => i.kind === "noForm");
+  const group = Mock.todo().find((i) => i.kind === "noForm")!;
   Mock.leave(group.tids);
   const state = { placements: { ...Mock.state.placements }, left: [...Mock.state.left] };
   assert.deepEqual(Mock.done(), [{ kind: "teacher", tid: one }, group]);
