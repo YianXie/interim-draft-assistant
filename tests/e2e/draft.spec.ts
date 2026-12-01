@@ -366,7 +366,9 @@ test("a course nobody else can fill says why, and Leave short takes it off the T
   await measure(page, "first");
   await page.getByRole("button", { name: "Leave short" }).click();
   await expect(page.locator("[data-big]")).toHaveText(`${TODO_COUNT - 1} things need you`);
-  await expect(page.locator(".todo-nav")).not.toContainText(course);
+  // It stays in the list beside, its number now a check, and can no longer be picked.
+  await expect(page.locator(".todo-nav .todo-done", { hasText: course })).toContainText("\u2713");
+  await expect(page.locator(".todo-nav button", { hasText: course })).toHaveCount(0);
   await expect(page.locator("[data-saved]")).toHaveText("Saved in this browser");
   // Still on the Courses list, saying it is short, no longer in red, and with nothing more to decide.
   await tab(page, "Courses").click();
@@ -380,7 +382,8 @@ test("a course nobody else can fill says why, and Leave short takes it off the T
   await page.getByRole("button", { name: "Undo" }).click();
   await tab(page, /^To do/).click();
   await expect(page.locator("[data-big]")).toHaveText(`${TODO_COUNT} things need you`);
-  await expect(page.locator(".todo-nav")).toContainText(course);
+  await expect(page.locator(".todo-nav button", { hasText: course })).toBeVisible();
+  await expect(page.locator(".todo-nav .todo-done")).toHaveCount(0);
 });
 
 test("a teacher's card moves them, and the move screen has Not placed", async ({ page }) => {

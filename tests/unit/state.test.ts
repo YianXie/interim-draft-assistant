@@ -457,3 +457,20 @@ test("addForms clears left short only on a course it places someone on", async (
   assert.ok(!Mock.state.short.has(a.id), "a later form placing someone there asks again");
   assert.ok(Mock.state.short.has(b.id), "a course nobody was placed on stays left short");
 });
+
+// The side list keeps what was dealt with: an item that was on the To do in a saved version and is not now is done.
+test("done: what left the To do, with the people the No form group held, back to open after Undo", () => {
+  fresh();
+  assert.deepEqual(Mock.done(), [], "nothing is done at the first draft");
+  const one = expectedTodo(draft).teachers[0];
+  Mock.leave([one]);
+  assert.deepEqual(Mock.done(), [{ kind: "teacher", tid: one }]);
+  const group = Mock.todo().find((i) => i.kind === "noForm");
+  Mock.leave(group.tids);
+  const state = { placements: { ...Mock.state.placements }, left: [...Mock.state.left] };
+  assert.deepEqual(Mock.done(), [{ kind: "teacher", tid: one }, group]);
+  assert.deepEqual({ placements: Mock.state.placements, left: [...Mock.state.left] }, state, "working it out leaves the draft as it was");
+  Mock.undo();
+  assert.deepEqual(Mock.done(), [{ kind: "teacher", tid: one }], "the group is open again");
+  assert.ok(Mock.todo().some((i) => i.kind === "noForm"));
+});

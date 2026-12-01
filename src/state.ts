@@ -400,5 +400,10 @@ function describe(snap: Snapshot) {
   return "Undid the last change";
 }
 
+<<<<<<< HEAD:src/state.ts
 export const Mock: MockApi = { state: S, school: () => D, on, onSnapshot, init, build, teacher, course, teachers, courses, allCourses, label, contact, placedOn, sponsors, seatsLeft, choice, choiceText, past, lastYear, lastYearLine, thisYear, fit, fitLine, fitSearch, fitTags, status, reason,
   teacherFlags, courseFlags, noCert, todo, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };
+=======
+export const Mock = { state: S, school: () => D, on, onSnapshot, init, build, teacher, course, teachers, courses, allCourses, label, contact, placedOn, sponsors, seatsLeft, choice, choiceText, past, lastYear, lastYearLine, thisYear, fit, fitLine, fitSearch, fitTags, status, reason,
+  teacherFlags, courseFlags, noCert, todo, done, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };
+>>>>>>> 050a8b6 (feat: a To do item dealt with stays in the side list, its number now a check):src/state.js

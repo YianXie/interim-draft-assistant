@@ -23,20 +23,32 @@ function todoPreview(item: TodoItem): [string, string] {
   if (item.kind === "teacher") return [Mock.label(item.tid), "Not placed"];
   return ["No form", item.tids.length === 1 ? "1 person" : `${item.tids.length} people`];
 }
+// The open items and the ones already dealt with, in the order the To do lists them: courses, people with a form, then No form.
+function navOrder(list: TodoItem[]): { item: TodoItem; n: number | null }[] {
+  const cs = Mock.courses().map((c) => c.id), ts = Mock.teachers().map((t) => t.id);
+  const at = (i: TodoItem) => i.kind === "course" ? cs.indexOf(i.cid) : i.kind === "teacher" ? cs.length + ts.indexOf(i.tid) : cs.length + ts.length;
+  const all = [...list.map((item, i) => ({ item, n: i as number | null })), ...Mock.done().map((item) => ({ item, n: null }))];
+  return all.sort((a, b) => at(a.item) - at(b.item));
+}
+// An item already dealt with stays where it was, its number now a check, and can no longer be picked.
 function TodoNav({ list }: { list: TodoItem[] }) {
   return (
-    <nav className="todo-nav" aria-label="To do list" data-rows="">{list.map((item, i) => {
+    <nav className="todo-nav" aria-label="To do list" data-rows="">{navOrder(list).map(({ item, n }) => {
       const [name, preview] = todoPreview(item);
+      if (n === null) return (
+        <div key={`d-${item.kind}-${"cid" in item ? item.cid : "tid" in item ? item.tid : ""}`} className="todo-item todo-done">
+          {" "}<span className="todo-n" role="img" aria-label="Done">{"\u2713"}</span><span className="todo-text"><span>{name}</span></span></div>
+      );
       return (
-        <button key={i} className={`todo-item${item.kind === "noForm" ? "" : " need-item"}`} data-act="pick" data-i={i} data-k={`ti-${i}`} aria-current={i === view.idx ? "true" : undefined} onClick={() => act.pick(i)}>
-          {" "}<span className="todo-n">{i + 1}</span><span className="todo-text"><span>{name}</span><small className="q">{preview}</small></span></button>
+        <button key={n} className={`todo-item${item.kind === "noForm" ? "" : " need-item"}`} data-act="pick" data-i={n} data-k={`ti-${n}`} aria-current={n === view.idx ? "true" : undefined} onClick={() => act.pick(n)}>
+          {" "}<span className="todo-n">{n + 1}</span><span className="todo-text"><span>{name}</span><small className="q">{preview}</small></span></button>
       );
     })}</nav>
   );
 }
 
 export function TodoHome() {
-  const list = Mock.todo(), s = Mock.summary();
+  const list = Mock.todo(), s = Mock.summary(), side = list.length + Mock.done().length > 1;
   view.idx = list.length ? view.idx % list.length : 0;
   const body = list.length ? (
     <section className="card" data-panel="" data-rows="">
@@ -44,7 +56,7 @@ export function TodoHome() {
       {" "}<TodoBody item={list[view.idx]} /></section>
   ) : null;
   return (
-    <div className={`home${list.length > 1 ? " todo-layout" : ""}`}><div className="narrow"><BigLine />
-      {" "}<p className="sub">{`best draft found\u2002${s.placed} of ${s.teachers} teachers placed`}</p>{body}</div>{list.length > 1 ? <TodoNav list={list} /> : null}</div>
+    <div className={`home${side ? " todo-layout" : ""}`}><div className="narrow"><BigLine />
+      {" "}<p className="sub">{`best draft found\u2002${s.placed} of ${s.teachers} teachers placed`}</p>{body}</div>{side ? <TodoNav list={list} /> : null}</div>
   );
 }

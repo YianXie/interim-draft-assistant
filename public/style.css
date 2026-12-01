@@ -165,6 +165,8 @@ button.row:hover, .r-list[data-course]:hover, .r-set[data-act]:hover, .r-pick:ho
 .todo-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo-text small { font-size: 15px; }
 .need-item .todo-text small { color: var(--red); }
+.todo-done { color: var(--quiet); }
+.todo-done:hover { background: none; }
 @media (max-width: 1000px) {
   .todo-layout { grid-template-columns: minmax(0, 1fr); }
   .todo-nav { position: static; margin-top: 28px; border-left: 0; border-top: 1px solid var(--rule); padding: 12px 0 0; }
