@@ -16,7 +16,13 @@ export interface Teacher {
   prefs: Pref[];
   fit?: FitRow[];
   lastYear?: LastYear | null;
+  // Male or Female when every Gender answer they gave says so; null otherwise, and then the draft never places them.
+  // Absent on an upload saved before the column was added, which reads as null.
+  gender?: "Male" | "Female" | null;
+  // Each Gender answer, by where it was given: "returning", "Round 1", "Round 2" or "Singapore".
+  genderAnswers?: Record<string, GenderAnswer>;
 }
+export type GenderAnswer = "Male" | "Female" | "Other";
 
 export interface Course { id: string; name: string; kind: string; seats: number; running: boolean; needs: string | null }
 

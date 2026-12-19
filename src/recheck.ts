@@ -21,6 +21,8 @@ export function recheck(school: School, pairs: Pair[]): Problem[] {
     // Anyone who sent a form, even a blank one, goes only on a course they listed or the one they return to.
     if ((teacher.submitted || teacher.prefs.length) && !teacher.prefs.some((p) => p.course === c) && teacher.returningCourse !== c) out.push({ code: "NOT_RANKED", id: t });
     if (course.needs && !teacher.certificates.includes(course.needs)) out.push({ code: "CERTIFICATE", id: t });
+    // Only a Male or Female teacher is placed; a returning sponsor stays on their own course whatever their answer.
+    if (teacher.gender !== "Male" && teacher.gender !== "Female" && teacher.returningCourse !== c) out.push({ code: "GENDER", id: t });
   }
   for (const t of school.teachers) {
     if (t.returning && t.returningCourse && !(filled.get(t.returningCourse) ?? []).includes(t.id)) out.push({ code: "RETURNING_MOVED", id: t.id });
@@ -29,7 +31,11 @@ export function recheck(school: School, pairs: Pair[]): Problem[] {
     const here = filled.get(course.id) ?? [];
     if (here.length > course.seats) out.push({ code: "OVER_SEATS", id: course.id });
     const hasReturning = school.teachers.some((t) => t.returning && t.returningCourse === course.id);
+    // A course that runs has a Male and a Female sponsor, unless a returning sponsor keeps it running anyway, or it has one
+    // seat, which cannot hold both. One already short of its seats is found once, as short.
+    const has = (g: string) => here.some((t) => teachers.get(t)?.gender === g);
     if (here.length && here.length < course.seats && !hasReturning) out.push({ code: "UNDER_SEATS", id: course.id });
+    else if (here.length && course.seats >= 2 && !hasReturning && (!has("Male") || !has("Female"))) out.push({ code: "MIX", id: course.id });
   }
   return out;
 }

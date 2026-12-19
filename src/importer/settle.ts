@@ -241,7 +241,8 @@ export function settle(books: Book[], decisions: Decisions): Settled {
     if (set && /^\d+$/.test(set) && Number(set) > 0) { c.seats = Number(set); c.seatsFrom = "set"; continue; }
     if (c.seats > 0) continue;
     const before = lastByName.get(loose(c.name));
-    if (before && before.sponsors > 0) { c.seats = before.sponsors; c.seatsFrom = "last year"; } else { c.seats = 2; c.seatsFrom = "default"; }
+    // A course needs a Male and a Female sponsor, so never fewer than 2, even when last year had one.
+    if (before && before.sponsors > 0) { c.seats = Math.max(2, before.sponsors); c.seatsFrom = "last year"; } else { c.seats = 2; c.seatsFrom = "default"; }
   }
   for (const c of courses) {
     const set = decided(`offered:${c.name}`);
@@ -293,7 +294,7 @@ export function settle(books: Book[], decisions: Decisions): Settled {
   };
 
   // Returning sponsors: who is coming back (the repeat column, when there is one) and to which course this year.
-  const returning: [string, string][] = [];
+  const returning: [string, string, string][] = [];
   if (usable(ret)) {
     const index = courseIndex(courses);
     const once = new Set<string>();
@@ -328,7 +329,7 @@ export function settle(books: Book[], decisions: Decisions): Settled {
       if (pending || !e || !course) continue;
       if (once.has(e)) { notes.push(`${ret.file}: ${e} is on the returning list twice; the first row is used`); continue; }
       once.add(e);
-      returning.push([e, course.code]);
+      returning.push([e, course.code, text(at(ret, "gender", cells))]);
     }
   }
 
@@ -355,7 +356,7 @@ export function settle(books: Book[], decisions: Decisions): Settled {
       if (!e) continue;
       while (choices.length < choiceFields.length) choices.push("");
       const time = at(b, "time", cells);
-      const entry = { n, t: stamp(time), row: [time ?? "", e, ...choices, ...answerFields.map((f) => text(at(b, f.key, cells)))] };
+      const entry = { n, t: stamp(time), row: [time ?? "", e, ...choices, ...answerFields.map((f) => text(at(b, f.key, cells))), text(at(b, "gender", cells))] };
       const had = best.get(e);
       if (!had) { best.set(e, entry); continue; }
       repeats++;

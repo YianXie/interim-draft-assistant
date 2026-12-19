@@ -7,7 +7,7 @@ export type Highs = LegacyHighs;
 
 // What toInstance hands the model builder: plain ids, numbers and lists, in a fixed order.
 interface Instance {
-  teachers: { id: string; quals: string[]; repeater: boolean; incumbent: string | null }[];
+  teachers: { id: string; quals: string[]; repeater: boolean; incumbent: string | null; gender: "Male" | "Female" | null }[];
   courses: { id: string; min: number; max: number; requires: string[] }[];
   prefs: { t: string; c: string; rank: number; round: Round }[];
   sent: string[];
@@ -55,6 +55,7 @@ export function toInstance(school: School, keep: Pair[] | null = null, out: stri
       quals: t.certificates,
       repeater: t.returning,
       incumbent: t.returningCourse,
+      gender: t.gender ?? null,
     })),
     courses: courses.map((c) => ({ id: c.id, min: c.seats, max: c.seats, requires: c.needs ? [c.needs] : [] })),
     prefs: teachers.flatMap((t) => t.prefs.map((p) => ({ t: t.id, c: p.course, rank: p.rank, round: p.round }))),
@@ -102,6 +103,13 @@ function build(inst: Instance): Model {
   const lockedCourses = kept
     ? new Set(inst.courses.filter((c) => !unticked.has(c.id) && on(c.id) > 0).map((c) => c.id))
     : new Set([...repeaterOn.values()].filter((c) => !unticked.has(c)));
+  // Only a teacher whose gender is Male or Female is placed. A returning sponsor stays on their course whatever it is.
+  const gender = new Map(inst.teachers.map((t) => [t.id, t.gender]));
+  const keptMen = new Map<string, number>(), keptWomen = new Map<string, number>();
+  if (kept) for (const k of kept) {
+    const g = gender.get(k.t), at = g === "Male" ? keptMen : g === "Female" ? keptWomen : null;
+    if (at) at.set(k.c, (at.get(k.c) ?? 0) + 1);
+  }
   const vars: Var[] = [], byT = new Map(inst.teachers.map((t) => [t.id, [] as Var[]])), byC = new Map(inst.courses.map((c) => [c.id, [] as Var[]]));
   const forced: string[] = [];
   for (const c of inst.courses) {
@@ -110,6 +118,7 @@ function build(inst: Instance): Model {
       if (keptT.has(t.id)) continue;
       const inc = repeaterOn.get(t.id);
       if (inc && inc !== c.id) continue;
+      if (inc !== c.id && !t.gender) continue;
       if (!c.requires.every((r) => t.quals.includes(r))) continue;
       if (submitters.has(t.id) && !best.has(t.id + "|" + c.id) && inc !== c.id) continue;
       const v = { name: "x" + vars.length, t: t.id, c: c.id };
@@ -121,12 +130,19 @@ function build(inst: Instance): Model {
   let r = 0;
   for (const n of forced) rows.push(` r${r++}: ${n} = 1`);
   for (const [, vs] of byT) if (vs.length) rows.push(` r${r++}:\n${wrap(vs.map((v) => "+ " + v.name))}\n <= 1`);
-  const shortTerms: Term[] = [];
+  const shortTerms: Term[] = [], mixTerms: Term[] = [];
   inst.courses.forEach((c, i) => {
     if (unticked.has(c.id)) return;
     const here = byC.get(c.id)!.map((v) => "+ " + v.name);
+    const of = (g: string) => byC.get(c.id)!.filter((v) => gender.get(v.t) === g).map((v) => "+ " + v.name);
     if (lockedCourses.has(c.id)) {
       if (on(c.id) >= c.max) return; // already full or over: nobody new, nothing short.
+      // A course that runs anyway still wants a Male and a Female sponsor; each one it lacks counts in the first priority.
+      for (const [g, had, tag] of [["Male", keptMen, "m"], ["Female", keptWomen, "f"]] as const) {
+        if (c.max < 2 || (had.get(c.id) ?? 0) > 0) continue;
+        const s = tag + i; conts.push(s); mixTerms.push([1, s]);
+        rows.push(` r${r++}:\n${wrap([...of(g), "+ " + s])}\n >= 1`);
+      }
       const s = "s" + i; conts.push(s); shortTerms.push([1, s]);
       rows.push(` r${r++}:\n${wrap([...here, "+ " + s])}\n >= ${c.min - on(c.id)}`);
       if (here.length || !kept) rows.push(` r${r++}:\n${wrap(here)}\n <= ${c.max - on(c.id)}`);
@@ -135,18 +151,20 @@ function build(inst: Instance): Model {
       if (here.length) {
         rows.push(` r${r++}:\n${wrap([...here, `- ${c.min} ${y}`])}\n >= 0`);
         rows.push(` r${r++}:\n${wrap([...here, `- ${c.max} ${y}`])}\n <= 0`);
+        // A new course runs only with at least one Male and one Female sponsor. One seat cannot hold both, so is exempt.
+        if (c.max >= 2) for (const g of ["Male", "Female"]) rows.push(of(g).length ? ` r${r++}:\n${wrap([...of(g), `- 1 ${y}`])}\n >= 0` : ` r${r++}: ${y} = 0`);
       } else rows.push(` r${r++}: ${y} = 0`);
     }
   });
   const score = vars.flatMap((v): Term[] => { const s = best.get(v.t + "|" + v.c); return s === undefined ? [] : [[s, v.name]]; });
   const noForm = vars.filter((v) => !submitters.has(v.t) && !repeaterOn.has(v.t)).map((v): Term => [1, v.name]);
-  const stages: [Sense, Term[]][] = [["min", shortTerms], ["max", score], ["min", noForm]];
+  const stages: [Sense, Term[]][] = [["min", mixTerms], ["min", shortTerms], ["max", score], ["min", noForm]];
   if (inst.owed !== null) {
     // Those who got none of their choices last year, on a 1st to 4th choice this year. A returning sponsor is fixed, so not counted.
     const owed = new Set(inst.owed), listed = new Map(inst.owed.map((t) => [t, [] as Pref[]]));
     for (const p of inst.prefs) if (owed.has(p.t)) listed.get(p.t)!.push({ course: p.c, rank: p.rank, round: p.round });
     const top4 = (v: Var) => { const rank = displayedRank(listed.get(v.t)!, v.c); return rank !== null && rank <= 4; };
-    stages.splice(1, 0, ["max", vars.filter((v) => owed.has(v.t) && !repeaterOn.has(v.t) && top4(v)).map((v): Term => [1, v.name])]);
+    stages.splice(2, 0, ["max", vars.filter((v) => owed.has(v.t) && !repeaterOn.has(v.t) && top4(v)).map((v): Term => [1, v.name])]);
   }
   return { vars, rows, bins, conts, stages };
 }
@@ -161,8 +179,9 @@ function lpText(m: Model, sense: Sense, terms: Term[], pins: [Term[], number][])
   ].join("\n");
 }
 
-// values: [short seats (min), score (max), no-form placed (min)], or with last year's files
-// [short seats (min), owed on a top-4 choice (max), score (max), no-form placed (min)]. pairs: one [tid, cid] per placed column.
+// values: [gender gaps (min), short seats (min), score (max), no-form placed (min)], or with last year's files
+// [gender gaps (min), short seats (min), owed on a top-4 choice (max), score (max), no-form placed (min)]. Gender gaps are the
+// Male or Female sponsor missing on each course that runs anyway (one with a returning sponsor, or someone kept on it). pairs: one [tid, cid] per placed column.
 // With fit.xlsx, two more values follow: teachers on a course they fit (max), then teachers on the same course as in
 // the plain draft, the one built without fit.xlsx (max).
 // With keep ([[tid, cid], …], everyone on a course now), those teachers stay put and pairs holds only the new placements.

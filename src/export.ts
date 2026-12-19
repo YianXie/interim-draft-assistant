@@ -28,7 +28,8 @@ function coursesSheet(mock: MockApi) {
   const head = ["Course Code", "Course Name", ...Array.from({ length: n }, (_, i) => `Sponsor ${i + 1}`), "Status"];
   const rows = all.map((c) => {
     const sponsors = mock.sponsors(c.id).map((t) => mock.label(t));
-    return [c.id, c.name, ...Array.from({ length: n }, (_, i) => sponsors[i] ?? ""), sentence(mock.status(c.id)) + (mock.sponsors(c.id).some(mock.noCert) ? ", certificate missing" : "")];
+    return [c.id, c.name, ...Array.from({ length: n }, (_, i) => sponsors[i] ?? ""), sentence(mock.status(c.id)) + (mock.sponsors(c.id).some(mock.noCert) ? ", certificate missing" : "")
+      + mock.genderGaps(c.id).map((g) => `, needs a ${g} sponsor`).join("")];
   });
   return { name: "Courses", rows: [head, ...rows] };
 }
@@ -40,7 +41,10 @@ function choiceOf(mock: MockApi, t: Teacher, cid: string | null) {
   return t.submitted ? mock.choiceText(t.id, cid) : "No form received";
 }
 function statusOf(mock: MockApi, t: Teacher, cid: string | null) {
-  if (!cid) return "Not placed";
+  // Only Male or Female is placed by the draft; anyone else is for the office to check, placed or not.
+  const gender = !mock.genderKnown(t.id) && (t.submitted || t.returning) ? "Gender not Male or Female" : "";
+  if (!cid) return gender ? `Not placed, ${gender.charAt(0).toLowerCase()}${gender.slice(1)}` : "Not placed";
+  if (gender) return gender;
   // A sponsor without the course's certificate says so before anything else, as on the course's card.
   if (mock.noCert(t.id)) return mock.noCert(t.id);
   if (!t.submitted && !(t.returning && t.returningCourse === cid)) return "Check with them";

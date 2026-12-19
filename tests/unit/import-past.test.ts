@@ -92,7 +92,7 @@ test("six files alone: no past key, no lastYear key, no past slot lines", async 
   const out = await run({ only: [] });
   assert.deepEqual(Object.keys(out.school!), ["courses", "teachers"]);
   assert.deepEqual(Object.keys(out.school!.teachers[0]),
-    ["id", "name", "email", "returning", "returningCourse", "submitted", "certificates", "prefs"]);
+    ["id", "name", "email", "returning", "returningCourse", "submitted", "certificates", "prefs", "gender", "genderAnswers"]);
   assert.deepEqual(out.slots, Object.fromEntries(SLOTS.map((name) => [name, "ready"])));
   for (const name of PAST_SLOTS) assert.equal(name in out.slots, false, name);
 });
@@ -105,7 +105,7 @@ test("ten good files: school.past and a lastYear on every teacher", async () => 
   assert.equal(out.school!.teachers.length, 96);
   for (const t of out.school!.teachers) {
     assert.deepEqual(Object.keys(t),
-      ["id", "name", "email", "returning", "returningCourse", "submitted", "certificates", "prefs", "lastYear"]);
+      ["id", "name", "email", "returning", "returningCourse", "submitted", "certificates", "prefs", "gender", "genderAnswers", "lastYear"]);
   }
   // Staff 0 listed the course 1st in Round 1 and 3rd on the Singapore form: Round 1 is the one shown.
   assert.deepEqual(lastYear(out.school, 0), { result: "top4", rank: 1, round: "Round 1" });

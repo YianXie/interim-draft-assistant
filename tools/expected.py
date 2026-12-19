@@ -1,4 +1,7 @@
-"""Independent CP-SAT solve of the three priorities on the invented Fernhollow files.
+"""Independent CP-SAT solve of the priorities on the invented Fernhollow files.
+Gender rule (added 2026-12-19): only a teacher whose Gender answers all say male, or all say female, is placed (a returning
+sponsor stays regardless); a course with no returning sponsor runs only with a male and a female sponsor; on a course that
+runs anyway, each of the two it lacks is a gap, and the first priority is fewest gaps.
 Shares no code with src/. Reads fixtures/school/*.xlsx, writes fixtures/expected.json.
 Run: uv run --no-project --isolated --with ortools --with openpyxl tools/expected.py
 With --past it also reads fixtures/past/*.xlsx, adds the priority for those who got none of their choices
@@ -45,8 +48,19 @@ courses = {r[0]: dict(name=r[1], seats=int(r[3]), offered=r[4] == "Yes", cert=sq
 by_name = {c["name"]: k for k, c in courses.items()}
 _, srow = rows("staff")
 people = {r[0]: dict(name=r[1], certs={squash(x) for x in r[2].split(";") if x.strip()}) for r in srow}
-_, rrow = rows("returning")
+rhead, rrow = rows("returning")
 sponsor = {r[0]: r[1] for r in rrow}
+
+# Gender: every non-blank answer a teacher gave, on the returning list or a form, as male, female or other. Only someone
+# whose answers all say male, or all say female, may be placed; a returning sponsor stays on their course regardless.
+said = {}
+def heard(email, value):
+    v = " ".join(str(value).lower().split())
+    if v:
+        said.setdefault(email, set()).add(v if v in ("male", "female") else "other")
+for r in rrow:
+    r = r + [""] * (len(rhead) - len(r))
+    heard(r[0], r[rhead.index("Gender")])
 
 best = {}  # (email, course) -> the best score of any one listing: rank weight plus round bonus, never mixed across listings
 shown = {}  # (email, course) -> the rank on the earliest of Round 1, Round 2, Singapore that lists the course
@@ -57,6 +71,7 @@ for fname in ("round1", "round2", "singapore"):
     for r in frows:
         r = r + [""] * (len(head) - len(r))
         forms.add(r[at])
+        heard(r[at], r[head.index("Gender")])
         for i, nm in enumerate((r[j] for j in picks), start=1):
             if nm == "":
                 continue
@@ -73,6 +88,8 @@ if WITH_LATER:
     rep = {}  # a kept sponsor gets no variable; a sponsor who is not kept was taken off by the office: like anyone else
 held = Counter(kept.values())  # course -> kept teachers on it
 locked = set(rep.values())
+sex = {e: next(iter(v)) for e, v in said.items() if len(v) == 1 and v != {"other"}}
+kept_sex = Counter((kept[e], sex[e]) for e in kept if e in sex)  # (course, sex) -> kept teachers
 
 m = cp.CpModel(); x = {}
 for c, cd in sorted(courses.items()):
@@ -85,6 +102,8 @@ for c, cd in sorted(courses.items()):
             continue
         if e in rep and rep[e] != c:
             continue
+        if e not in sex and rep.get(e) != c:
+            continue
         if cd["cert"] and cd["cert"] not in people[e]["certs"]:
             continue
         if e in forms and (e, c) not in best and rep.get(e) != c:
@@ -95,11 +114,19 @@ for e in people:
     m.add_at_most_one(vs)
     if e in rep:
         m.add(x[e, rep[e]] == 1)
-short, running = [], {}
+short, running, gaps = [], {}, []
 for c, cd in sorted(courses.items()):
     if not cd["offered"]:
         continue
     here = [v for (_, b), v in x.items() if b == c]
+    of = lambda g: [v for (a, b), v in x.items() if b == c and sex.get(a) == g]
+    if held[c] or c in locked:
+        # Runs anyway: each of a male and a female sponsor it lacks is a gap, counted by the first priority.
+        if held[c] < cd["seats"] and cd["seats"] >= 2:
+            for g in ("male", "female"):
+                if kept_sex[c, g] == 0:
+                    gap = m.new_bool_var(f"g_{c}_{g}"); gaps.append(gap)
+                    m.add(sum(of(g)) + gap >= 1)
     if held[c]:
         # Runs already: new teachers fill at most its free seats, and every free seat left empty counts.
         room = max(0, cd["seats"] - held[c])
@@ -113,9 +140,13 @@ for c, cd in sorted(courses.items()):
         m.add(sum(here) + s >= cd["seats"])
     else:
         m.add(sum(here) >= cd["seats"] * r)
+        # A new course runs only with at least one male and one female sponsor.
+        for g in ("male", "female"):
+            if cd["seats"] >= 2:  # one seat cannot hold both
+                m.add(sum(of(g)) >= r)
 score = [(best[k], v) for k, v in x.items() if k in best]
 noform = [v for (a, _), v in x.items() if a not in forms and a not in rep]
-stages = [("min", [(1, s) for s in short]), ("max", score), ("min", [(1, v) for v in noform])]
+stages = [("min", [(1, g) for g in gaps]), ("min", [(1, s) for s in short]), ("max", score), ("min", [(1, v) for v in noform])]
 
 def none_last_year():
     """Staff who sent a form last year and were placed on a course that was on none of their forms.
@@ -147,7 +178,7 @@ if WITH_PAST:
     # Second priority: most of them on a 1st to 4th choice this year. A returning sponsor is fixed, so not counted.
     got_none = none_last_year()
     top4 = [k for k in x if k[0].lower() in got_none and k[0] not in rep and shown.get(k, 99) <= 4]
-    stages.insert(1, ("max", [(1, x[k]) for k in top4]))
+    stages.insert(2, ("max", [(1, x[k]) for k in top4]))
 
 if WITH_FIT:
     # Last priority: most teachers on a course they fit, a fit being a row whose Kind is not Limitation and whose code is not blank.
@@ -175,9 +206,9 @@ name = "expected" + ("-past" if WITH_PAST else "") + ("-fit" if WITH_FIT else ""
 (ROOT / "fixtures" / name).write_text(json.dumps(res, indent=2) + "\n")
 if WITH_LATER:
     print(json.dumps(res))
-    if values[0] == 0:
+    if values[1] == 0:
         sys.exit("kept.json leaves no running course short, so the first priority is not checked")
-    print(f"kept {len(kept)} on {len(held)} courses, new placed {res['placedMin'] - len(kept)}, short seats {values[0]}, new no-form placed {values[-1]}")
+    print(f"kept {len(kept)} on {len(held)} courses, new placed {res['placedMin'] - len(kept)}, short seats {values[1]}, new no-form placed {values[-1]}")
     sys.exit(0)
 
 # Counts for the To do list, from the pinned result (all fixed once the values are pinned)
@@ -186,6 +217,7 @@ form_people = len(forms); noform_people = len(people) - form_people - len([e for
 noform_placed = values[-2] if WITH_FIT else values[-1]  # the no-form stage is the last before the fit stage
 form_placed = res["placedMin"] - len(rep) - noform_placed
 print(json.dumps(res))
-print(f"offered {n_off}, running {res['runningMin']}, empty offered {n_off - res['runningMin']}, short seats {values[0]}")
+print(f"offered {n_off}, running {res['runningMin']}, empty offered {n_off - res['runningMin']}, gender gaps {values[0]}, short seats {values[1]}")
+print(f"gender not male or female: {sorted(e for e in people if e not in sex)}")
 print(f"form people {form_people}, form placed {form_placed}, form not placed {form_people - form_placed}")
 print(f"no-form people {noform_people}, no-form placed {noform_placed}, no-form not placed {noform_people - noform_placed}")

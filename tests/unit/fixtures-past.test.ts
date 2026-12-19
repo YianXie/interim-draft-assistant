@@ -23,10 +23,10 @@ const formRow = (file: string, r: Cell[]) => ({ email: r[1] as string, picks: r.
 // The six files and the expected values as they were last written: the past year leaves them alone.
 const SCHOOL_SHA256 = {
   "courses.xlsx": "062dc936e7cb972fd478852b22e674a9ad5f052ff4c56558464620ce86c558da",
-  "returning.xlsx": "2001f7d3d7303e33c52a1bb7dc03c4f85e91acea91e3a33ba23669f207deb4fa",
-  "round1.xlsx": "a8d14d1fd754f88f7b41e82627139c36c8f7c069c6efbb42715132e53c8281ce",
-  "round2.xlsx": "1d74b2c5d1d02a31b901fad28bda79c4067d9a4a6e9c7d337a1dbdfa77a134d5",
-  "singapore.xlsx": "c941424fcaefac01c6b8453a607a54695c29519795de43d39ea179f70d23c62f",
+  "returning.xlsx": "70b54c03e8dc89b517870c737fb9bded61455854930397e6c8fe04a04f269a09",
+  "round1.xlsx": "467fc9f4762c3878e1d3076737c15a5d411659eaf3ada311d510a9eff61b0bf9",
+  "round2.xlsx": "3a916fd84645f0fa9fb8a26996dc4c39067942b49f31dc46c6e7d34ab720e203",
+  "singapore.xlsx": "d87b6f047f0d589c87ed18179c67a31727530fb3fcb30de93fcb145afcba837c",
   "staff.xlsx": "37193c61f764933eb3805646c033a7bdfde7823c1c477aad780bfe33672817b8",
 };
 
@@ -167,10 +167,10 @@ test("the past year looks like an ordinary year", async () => {
   assert.ok(byRule >= 1, "someone placed on a course ranked 5th to 7th on the earlier form and 1st to 4th on a later one");
 });
 
-test("expected-past has four values and no spread", async () => {
+test("expected-past has five values and no spread", async () => {
   const e = JSON.parse(await readFile(new URL("expected-past.json", dir), "utf8"));
   assert.deepEqual(Object.keys(e).sort(), ["owed", "placedMax", "placedMin", "runningMax", "runningMin", "values"]);
-  assert.equal(e.values.length, 4);
+  assert.equal(e.values.length, 5);
   assert.equal(e.placedMin, e.placedMax);
   assert.equal(e.runningMin, e.runningMax);
 });
@@ -181,8 +181,8 @@ test("fixtures/school and expected.json are untouched", async () => {
     assert.equal(createHash("sha256").update(bytes).digest("hex"), sha, name);
   }
   const e = JSON.parse(await readFile(new URL("expected.json", dir), "utf8"));
-  assert.deepEqual(e, { values: [1, 1653, 5], placedMin: 93, placedMax: 93, runningMin: 46, runningMax: 46 });
-  assert.equal(e.values.length, 3);
+  assert.deepEqual(e, { values: [1, 1, 1550, 0], placedMin: 85, placedMax: 85, runningMin: 42, runningMax: 42 });
+  assert.equal(e.values.length, 4);
 });
 
 test("every past form row has a timestamp in dd/mm/yyyy h:mm:ss from a year earlier, in the order sent", async () => {

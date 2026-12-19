@@ -32,6 +32,9 @@ const NTH = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10t
 const field = (key: string, label: string, need: boolean, ...words: string[][]): Field => ({ key, label, need, words });
 const EMAIL = field("email", "Email", true, ["email"], ["e mail"], ["address"]);
 const TIME = field("time", "Timestamp", false, ["timestamp"], ["time"], ["date"], ["submitted"]);
+// The teacher's own answer to Gender, on each form and the returning list. Not needed to read the file: left out, everyone
+// on it is for the office to check, since only Male or Female is placed.
+const GENDER = field("gender", "Gender", false, ["gender"], ["sex"]);
 const choice = (i: number, need: boolean) => field(`c${i + 1}`, `Choice ${i + 1}`, need,
   [ORD[i], "preference"], [ORD[i], "choice"], [`preference ${i + 1}`], [`choice ${i + 1}`], [NTH[i], "preference"], [NTH[i], "choice"],
   [`option ${i + 1}`], [ORD[i]], [NTH[i]]);
@@ -62,6 +65,7 @@ export function fieldsFor(kind: Kind): Field[] {
       EMAIL,
       field("course", "Last year's course", true, ["prior"], ["previous"], ["course", "code"], ["trip", "code"], ["last", "year"], ["course"], ["code"], ["trip"]),
       field("answer", "Coming back?", false, ["choose"], ["repeat"], ["return"], ["coming", "back"], ["plan"], ["intend"], ["would", "like"], ["next"]),
+      GENDER,
     ];
   }
   if (kind === "placements") {
@@ -77,8 +81,8 @@ export function fieldsFor(kind: Kind): Field[] {
   if (FORM_KINDS.includes(kind)) {
     const want = HEADERS[FORM_FILE[kind]];
     const n = want.filter((h) => h.startsWith("Choice ")).length;
-    const answers = want.slice(2 + n);
-    return [TIME, EMAIL, ...Array.from({ length: n }, (_, i) => choice(i, i === 0)), ...answers.map((h, i) => field(`a${i + 1}`, h, false, ...ANSWER_WORDS[h]))];
+    const answers = want.slice(2 + n).filter((h) => h !== GENDER.label);
+    return [TIME, EMAIL, ...Array.from({ length: n }, (_, i) => choice(i, i === 0)), ...answers.map((h, i) => field(`a${i + 1}`, h, false, ...ANSWER_WORDS[h])), GENDER];
   }
   return [];
 }

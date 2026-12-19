@@ -1,15 +1,15 @@
 [
   {
     "email": "ada.kettlewick@fernhollow.example",
-    "course": "INT-37"
+    "course": "INT-02"
   },
   {
     "email": "ada.lindqvale@fernhollow.example",
-    "course": "INT-32"
+    "course": "INT-28"
   },
   {
     "email": "ada.quillfeather@fernhollow.example",
-    "course": "INT-27"
+    "course": "INT-22"
   },
   {
     "email": "ada.willowmere@fernhollow.example",
@@ -17,11 +17,11 @@
   },
   {
     "email": "alder.thornquist@fernhollow.example",
-    "course": "INT-16"
+    "course": "INT-38"
   },
   {
     "email": "bram.brambleton@fernhollow.example",
-    "course": "INT-35"
+    "course": "INT-12"
   },
   {
     "email": "bram.mossgrove@fernhollow.example",
@@ -33,15 +33,15 @@
   },
   {
     "email": "briar.kettlewick@fernhollow.example",
-    "course": "INT-27"
+    "course": "INT-23"
   },
   {
     "email": "briar.tansywell@fernhollow.example",
-    "course": "INT-12"
+    "course": "INT-26"
   },
   {
     "email": "calder.elderhaven@fernhollow.example",
-    "course": "INT-22"
+    "course": "INT-10"
   },
   {
     "email": "calder.inglethorn@fernhollow.example",
@@ -49,11 +49,11 @@
   },
   {
     "email": "calder.pinewhistle@fernhollow.example",
-    "course": "INT-23"
+    "course": "INT-18"
   },
   {
     "email": "calder.underhill@fernhollow.example",
-    "course": "INT-02"
+    "course": "INT-01"
   },
   {
     "email": "delphine.ashdowne@fernhollow.example",
@@ -69,7 +69,7 @@
   },
   {
     "email": "dov.elderhaven@fernhollow.example",
-    "course": "INT-40"
+    "course": "INT-07"
   },
   {
     "email": "dov.quillfeather@fernhollow.example",
@@ -81,10 +81,6 @@
   },
   {
     "email": "dov.willowmere@fernhollow.example",
-    "course": "INT-01"
-  },
-  {
-    "email": "emeric.mossgrove@fernhollow.example",
     "course": "INT-06"
   },
   {
@@ -92,20 +88,8 @@
     "course": "INT-11"
   },
   {
-    "email": "fenna.tansywell@fernhollow.example",
-    "course": "INT-13"
-  },
-  {
-    "email": "finn.gorsewick@fernhollow.example",
-    "course": "INT-28"
-  },
-  {
     "email": "finn.nettlefield@fernhollow.example",
-    "course": "INT-12"
-  },
-  {
-    "email": "finn.pinewhistle@fernhollow.example",
-    "course": "INT-16"
+    "course": "INT-36"
   },
   {
     "email": "finn.sedgemoor@fernhollow.example",
@@ -116,16 +100,12 @@
     "course": "SG-03"
   },
   {
-    "email": "finn.willowmere@fernhollow.example",
-    "course": "INT-39"
-  },
-  {
     "email": "greer.quillfeather@fernhollow.example",
     "course": "SG-01"
   },
   {
     "email": "greer.underhill@fernhollow.example",
-    "course": "INT-19"
+    "course": "INT-33"
   },
   {
     "email": "hollis.quarrystone@fernhollow.example",
@@ -137,15 +117,11 @@
   },
   {
     "email": "ines.nettlefield@fernhollow.example",
-    "course": "INT-09"
-  },
-  {
-    "email": "ines.pinewhistle@fernhollow.example",
-    "course": "INT-34"
+    "course": "INT-20"
   },
   {
     "email": "jory.hazelrook@fernhollow.example",
-    "course": "INT-18"
+    "course": "INT-09"
   },
   {
     "email": "jory.mossgrove@fernhollow.example",
@@ -169,11 +145,11 @@
   },
   {
     "email": "kestrel.marrowby@fernhollow.example",
-    "course": "INT-36"
+    "course": "INT-15"
   },
   {
     "email": "kestrel.mossgrove@fernhollow.example",
-    "course": "INT-24"
+    "course": "INT-12"
   },
   {
     "email": "kestrel.thornquist@fernhollow.example",
@@ -185,7 +161,7 @@
   },
   {
     "email": "linus.dunmorrow@fernhollow.example",
-    "course": "INT-21"
+    "course": "INT-08"
   },
   {
     "email": "linus.lindqvale@fernhollow.example",
@@ -201,11 +177,11 @@
   },
   {
     "email": "mirel.rookhollow@fernhollow.example",
-    "course": "INT-26"
+    "course": "INT-13"
   },
   {
     "email": "mirel.vetchley@fernhollow.example",
-    "course": "INT-10"
+    "course": "INT-36"
   },
   {
     "email": "nico.kettlewick@fernhollow.example",
@@ -217,11 +193,11 @@
   },
   {
     "email": "nico.thornquist@fernhollow.example",
-    "course": "INT-14"
+    "course": "INT-24"
   },
   {
     "email": "nico.vetchley@fernhollow.example",
-    "course": "INT-20"
+    "course": "INT-08"
   },
   {
     "email": "orla.pinewhistle@fernhollow.example",
@@ -230,10 +206,6 @@
   {
     "email": "orla.thornquist@fernhollow.example",
     "course": "INT-09"
-  },
-  {
-    "email": "orla.vetchley@fernhollow.example",
-    "course": "INT-34"
   },
   {
     "email": "perrin.larkmoor@fernhollow.example",
@@ -249,7 +221,7 @@
   },
   {
     "email": "quill.gorsewick@fernhollow.example",
-    "course": "INT-31"
+    "course": "INT-19"
   },
   {
     "email": "quill.juniperlee@fernhollow.example",
@@ -269,7 +241,7 @@
   },
   {
     "email": "rosamund.foxglenn@fernhollow.example",
-    "course": "INT-15"
+    "course": "INT-31"
   },
   {
     "email": "rosamund.inglethorn@fernhollow.example",
@@ -277,15 +249,11 @@
   },
   {
     "email": "rosamund.lindqvale@fernhollow.example",
-    "course": "INT-07"
+    "course": "INT-32"
   },
   {
     "email": "rosamund.marrowby@fernhollow.example",
     "course": "INT-31"
-  },
-  {
-    "email": "rosamund.tollivant@fernhollow.example",
-    "course": "INT-35"
   },
   {
     "email": "tamsin.thornquist@fernhollow.example",
@@ -305,11 +273,7 @@
   },
   {
     "email": "vesper.marrowby@fernhollow.example",
-    "course": "INT-36"
-  },
-  {
-    "email": "vesper.nettlefield@fernhollow.example",
-    "course": "INT-14"
+    "course": "INT-21"
   },
   {
     "email": "wren.dunmorrow@fernhollow.example",
@@ -317,19 +281,15 @@
   },
   {
     "email": "wren.elderhaven@fernhollow.example",
-    "course": "INT-08"
+    "course": "INT-35"
   },
   {
     "email": "wren.marrowby@fernhollow.example",
-    "course": "INT-33"
+    "course": "INT-39"
   },
   {
     "email": "xanthe.dunmorrow@fernhollow.example",
     "course": "INT-11"
-  },
-  {
-    "email": "xanthe.hazelrook@fernhollow.example",
-    "course": "INT-08"
   },
   {
     "email": "xanthe.larkmoor@fernhollow.example",
@@ -341,11 +301,11 @@
   },
   {
     "email": "yorick.copperfold@fernhollow.example",
-    "course": "INT-07"
+    "course": "INT-35"
   },
   {
     "email": "yorick.mossgrove@fernhollow.example",
-    "course": "INT-38"
+    "course": "INT-37"
   },
   {
     "email": "zinnia.hollowmere@fernhollow.example",

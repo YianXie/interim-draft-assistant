@@ -50,7 +50,7 @@ test("the same allocation on both sides agrees everywhere", () => {
   assert.deepEqual(report, []);
   assert.deepEqual(value(r.summary, "On the same course in both"), ["On the same course in both", pairs.length]);
   assert.deepEqual(value(r.summary, "Placed in both, on different courses"), ["Placed in both, on different courses", 0]);
-  const d = value(r.summary, "Preference points (the draft's second measure)");
+  const d = value(r.summary, "Preference points (the draft's third measure)");
   assert.equal(d[1], d[2]);
   assert.deepEqual(value(r.summary, "Broken rules, all"), ["Broken rules, all", 0, 0]);
   // The choice table is all on its diagonal.
@@ -80,11 +80,11 @@ test("a folder with files the draft was not built with, or without ones it was, 
   assert.deepEqual(builtWithOther({ ...school, fit: true }, []), []);
 });
 
-test("points match the solver's second value", async () => {
+test("points match the solver's third value", async () => {
   const report: string[] = [];
   const r = compare(school, readDraft(school, draftSheets(pairs), report), readOffice(school, officeRows(pairs), report));
   const expected = JSON.parse(await readFile(new URL("../../fixtures/expected.json", import.meta.url), "utf8"));
-  assert.equal(value(r.summary, "Preference points (the draft's second measure)")[1], expected.values[1]);
+  assert.equal(value(r.summary, "Preference points (the draft's third measure)")[1], expected.values[2]);
 });
 
 test("an office that drops one teacher and misspells another is counted and reported", () => {

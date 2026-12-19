@@ -99,9 +99,11 @@ function AskedRows({ list, first }: { list: Asked[]; first: string }) {
   });
 }
 
-// Who could actually fill a seat here: unplaced teachers who qualify, then qualified teachers who asked for it.
+// Who could actually fill a seat here: unplaced teachers who qualify, then qualified teachers who asked for it. A course
+// lacking a Male or a Female sponsor lists only teachers who would give it one.
 function fillers(cid: string) {
-  const c = Mock.course(cid), ok = (t: { certificates: string[] }) => !c.needs || t.certificates.includes(c.needs);
+  const c = Mock.course(cid), gaps = Mock.genderGaps(cid);
+  const ok = (t: { certificates: string[]; gender?: string | null }) => (!c.needs || t.certificates.includes(c.needs)) && (!gaps.length || gaps.includes(String(t.gender).toLowerCase()));
   const asked = Mock.whoAsked(cid), askedAt = new Map(asked.map((x, i) => [x.tid, i]));
   const free = Mock.teachers().filter((t) => !Mock.placedOn(t.id) && !Mock.state.left.has(t.id) && ok(t))
     .sort((a, b) => (askedAt.get(a.id) ?? 999) - (askedAt.get(b.id) ?? 999) || byId(a, b));
@@ -122,7 +124,10 @@ export function CourseBody({ cid }: { cid: string }) {
   // Left short by the office: still shown, no longer red, and not offered again. When nobody else holds the certificate,
   // the line says so, since no move can fill the seat.
   const left = short && Mock.state.short.has(cid);
-  const needs = !short || !c.needs ? "" : Mock.othersQualify(cid) ? `. Needs ${c.needs.toLowerCase()}` : `. Nobody else has ${/^[aeiou]/i.test(c.needs) ? "an" : "a"} ${c.needs.toLowerCase()}`;
+  const gaps = Mock.genderGaps(cid);
+  // A gap in its Male and Female sponsors is said only where no certificate is: one short line, never two.
+  const needs = (!short || !c.needs ? "" : Mock.othersQualify(cid) ? `. Needs ${c.needs.toLowerCase()}` : `. Nobody else has ${/^[aeiou]/i.test(c.needs) ? "an" : "a"} ${c.needs.toLowerCase()}`)
+    || (gaps.length ? `. Needs a ${gaps.join(" and a ")} sponsor` : "");
   const asked = Mock.whoAsked(cid).filter((x) => !x.placedHere);
   const sponsorRow = (t: string) => {
     // A sponsor here without the course's certificate: their row says so in place of their choice.
@@ -136,7 +141,7 @@ export function CourseBody({ cid }: { cid: string }) {
   return (
     <>
       <Title>{c.name}</Title>
-      {" "}<p className={`under ${(short && !left) || over ? "need" : "q"}`}>{`${list.length} of ${many(c.seats, "sponsor")}${needs}`}</p>
+      {" "}<p className={`under ${((short || gaps.length) && !left) || over ? "need" : "q"}`}>{`${list.length} of ${many(c.seats, "sponsor")}${needs}`}</p>
       {" "}{list.length ? <div className="gap" data-rows="">{list.map(sponsorRow)}</div> : null}
       {" "}{short ? <FillRows cid={cid} /> : null}
       {" "}{asked.length ? <div className="links"><button className="link" data-act="open" data-to="asked" data-id={cid} data-k="wa" onClick={() => act.open("asked", cid)}>{`Who asked ${asked.length}`}</button></div> : null}

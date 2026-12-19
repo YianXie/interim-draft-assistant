@@ -51,7 +51,7 @@ test("a sponsor moved onto a course without its certificate is marked on both sh
   assert.ok(!/certificate/i.test(before));
   Mock.move(mover.id, needs.id);
   assert.equal(status("Teachers", mover.id, 0), `No ${needs.needs!.toLowerCase()} on file`);
-  assert.match(status("Courses", needs.id, 0), /^(Full|Short|Over), certificate missing$/);
+  assert.match(status("Courses", needs.id, 0), /^(Full|Short|Over), certificate missing(, needs a (fe)?male sponsor)?$/);
   Mock.undo();
   assert.equal(status("Courses", needs.id, 0), before);
 });
@@ -69,7 +69,7 @@ test("Courses has every course in code order with Sponsor 1..n and Status", () =
     assert.equal(r[1], c.name);
     const sp = Mock.sponsors(c.id).map(byLabel);
     assert.deepEqual(r.slice(2, 2 + n), Array.from({ length: n }, (_, i) => sp[i] ?? ""));
-    assert.equal(r[n + 2].toLowerCase(), Mock.status(c.id));
+    assert.equal(r[n + 2].toLowerCase(), Mock.status(c.id) + Mock.genderGaps(c.id).map((g) => `, needs a ${g} sponsor`).join(""));
   }
   assert.ok(rows.some((r) => r[n + 2] === "Not running"));
   Mock.setNames(false);
@@ -86,7 +86,9 @@ test("Teachers: not placed first, then flagged, then by label", () => {
   const ranks = rows.map(rank);
   assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b));
   assert.ok(ranks.includes(0) && ranks.includes(1) && ranks.includes(2));
-  assert.equal(rows.filter((r) => status(r) === "Not placed").length, out.length + 1);
+  assert.equal(rows.filter((r) => status(r).startsWith("Not placed")).length, out.length + 1);
+  // Those whose form says neither Male nor Female say so as well.
+  assert.equal(rows.filter((r) => status(r) === "Not placed, gender not Male or Female").length, school.teachers.filter((t) => t.submitted && !t.gender).length);
   for (let i = 1; i < rows.length; i++) if (ranks[i] === ranks[i - 1]) assert.ok(rows[i - 1][0].localeCompare(rows[i][0]) <= 0);
 });
 
@@ -100,7 +102,7 @@ test("Teachers cells: choice, why and status say what the screen says", () => {
     assert.equal(r[2], c || "");
     assert.equal(r[3], c ? Mock.course(c).name : "");
     assert.equal(r[5], Mock.reason(t.id));
-    if (!c) assert.equal(r[6], "Not placed");
+    if (!c) assert.equal(r[6], t.submitted && !t.gender ? "Not placed, gender not Male or Female" : "Not placed");
     else if (t.returning && t.returningCourse === c) assert.equal(r[4], "Returning sponsor");
     else if (!t.submitted) { assert.equal(r[4], "No form received"); assert.equal(r[6], "Check with them"); }
     else assert.equal(r[4], Mock.choiceText(t.id, c));

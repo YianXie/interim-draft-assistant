@@ -55,7 +55,7 @@ test("a returning sponsor's old code finds this year's course through last year'
   assert.ok(before.includes("returning:OSTR-9"));
   assert.ok(!before.includes("returning:MARO-2"));
   const s = settle(officeBooks(), ANSWERS);
-  assert.deepEqual(s.files!["returning.xlsx"], [HEADERS["returning.xlsx"], [`aoak@${D}`, "MARO-2"], [`cfir@${D}`, "OSTR-1"]]);
+  assert.deepEqual(s.files!["returning.xlsx"], [HEADERS["returning.xlsx"], [`aoak@${D}`, "MARO-2", ""], [`cfir@${D}`, "OSTR-1", ""]]);
 });
 
 test("codes come from last year for the same course, else are made from the country; seats from the file, last year, or 2", () => {

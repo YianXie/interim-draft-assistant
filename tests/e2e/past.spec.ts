@@ -167,9 +167,9 @@ test("ten files build the expected draft", async ({ page }) => {
   const result = page.locator("[data-result]");
   await expect(result).toHaveAttribute("data-placed", String(expected.placedMin));
   await expect(result).toHaveAttribute("data-running", String(expected.runningMin));
-  // The second value is what last year changes: those who got none of their choices, now on a 1st to 4th choice.
+  // The third value is what last year changes: those who got none of their choices, now on a 1st to 4th choice.
   const counts = sheetOf(await download(page), "Last year");
-  expect(counts.find((r) => r[0] === "None")![counts[0].indexOf("Top 4")]).toBe(Number(expected.values[1]));
+  expect(counts.find((r) => r[0] === "None")![counts[0].indexOf("Top 4")]).toBe(Number(expected.values[2]));
   expect(await watch.csp()).toEqual([]);
   expect(watch.problems).toEqual([]);
 });

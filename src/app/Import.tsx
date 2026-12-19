@@ -207,8 +207,8 @@ function CoursesStep() {
                 <div key={c.name} className={`row imp-course${c.offered ? "" : " off"}`} data-row="" data-course-name={c.name}>
                   <span className="code">{c.code}{FROM[c.codeFrom] ? <small>{FROM[c.codeFrom]}</small> : null}</span>
                   <span>{c.name}{FROM[c.from] ? <small className="q">{FROM[c.from]}</small> : null}</span>
-                  <span className="seats">
-                    <input className="field" type="number" min={1} max={30} aria-label={`Seats on ${c.name}`} data-k={`seats-${c.name}`} value={c.seats}
+                  <span className={`seats${c.seats < 2 ? " need" : ""}`} {...(c.seats < 2 ? { "data-one-seat": "" } : {})}>
+                    <input className="field" type="number" min={2} max={30} aria-label={`Seats on ${c.name}`} data-k={`seats-${c.name}`} value={c.seats}
                       onChange={(e) => { const v = e.target.value; if (/^\d+$/.test(v) && Number(v) > 0) importAct.decide(`seats:${c.name}`, v); }} />
                     {c.seatsFrom === "last year" || c.seatsFrom === "default" ? <small className="q">{c.seatsFrom === "default" ? "usual" : "last year"}</small> : null}
                   </span>

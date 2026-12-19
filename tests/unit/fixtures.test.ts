@@ -5,16 +5,17 @@ import { readBook } from "../../src/xlsx.ts";
 import type { Cell } from "../../src/types.ts";
 
 const dir = new URL("../../fixtures/", import.meta.url);
-// Laid out like the office's files. The forms start Timestamp, Email, then the choices, then the written answers.
+// Laid out like the office's files. The forms start Timestamp, Email, then the choices, then the written answers, and end
+// with Gender, as the returning list does.
 const HEADERS = {
   courses: ["Course Code", "Course Name", "Type", "Seats", "Offered", "Certificate", "Arrival Country", "Arrival City", "Vendor Link"],
   staff: ["Email", "Name", "Certificates"],
-  returning: ["Email", "Course Code"],
+  returning: ["Email", "Course Code", "Gender"],
   round1: ["Timestamp", "Email", "Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Choice 6", "Choice 7",
-    "Enhancing Learning or Safety", "Notable Priorities", "Final Questions or Comments"],
-  round2: ["Timestamp", "Email", "Choice 1", "Choice 2", "Choice 3"],
+    "Enhancing Learning or Safety", "Notable Priorities", "Final Questions or Comments", "Gender"],
+  round2: ["Timestamp", "Email", "Choice 1", "Choice 2", "Choice 3", "Gender"],
   singapore: ["Timestamp", "Email", "Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5",
-    "Enhancing Learning or Safety", "Additional Comments or Questions"],
+    "Enhancing Learning or Safety", "Additional Comments or Questions", "Gender"],
 };
 const FORMS = ["round1", "round2", "singapore"];
 const CHOICES = { round1: 7, round2: 3, singapore: 5 };
@@ -68,11 +69,24 @@ test("all emails are on fernhollow.example", async () => {
   }
 });
 
-test("no gender columns anywhere", async () => {
-  for (const name of Object.keys(HEADERS)) {
-    const { head } = await table(name);
-    for (const h of head) assert.doesNotMatch(h, /gender/i, name);
+// Gender (added 2026-12-19): Male or Female, as typed on a form, apart from three for the office to check: one "Prefer not
+// to say", one blank everywhere, and one whose two forms disagree. Each returning pair is one of each.
+test("Gender answers: mostly Male or Female, three for the office to check", async () => {
+  const said = new Map<string, Set<string>>();
+  for (const name of ["returning", ...FORMS]) {
+    const { head, rows } = await table(name);
+    const at = head.indexOf("Gender");
+    for (const r of rows) {
+      const e = emailOf(name, r), v = String(r[at] ?? "").trim().toLowerCase();
+      if (!said.has(e)) said.set(e, new Set());
+      if (v) said.get(e)!.add(v);
+    }
   }
+  const odd = [...said].filter(([, v]) => v.size !== 1 || !(v.has("male") || v.has("female")));
+  assert.deepEqual(odd.map(([, v]) => [...v].sort().join("/")).sort(), ["", "female/male", "prefer not to say"]);
+  const returning = (await table("returning")).rows, courses = new Map<string, string[]>();
+  for (const r of returning) courses.set(r[1] as string, [...(courses.get(r[1] as string) ?? []), String(r[2]).trim().toLowerCase()]);
+  for (const [c, g] of courses) if (g.length === 2) assert.deepEqual(g.sort(), ["female", "male"], c);
 });
 
 test("the Scuba course has one returning sponsor, the only Scuba holder", async () => {
@@ -143,7 +157,7 @@ test("each form's written answers sit after its choices, and name one of the tea
       assert.ok(picks.some((c) => r[enhancing].includes(c)), `${name}: the answer names one of the teacher's choices`);
     }
     // The other answers are optional: most are filled in, some are blank, as on a real form.
-    for (const col of head.slice(enhancing + 1)) {
+    for (const col of head.slice(enhancing + 1).filter((h) => h !== "Gender")) {
       const filled = rows.filter((r) => !blank(r[head.indexOf(col)])).length;
       assert.ok(filled > rows.length / 2 && filled < rows.length, `${name}: ${col} filled ${filled} of ${rows.length}`);
     }

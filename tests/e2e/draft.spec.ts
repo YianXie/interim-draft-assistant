@@ -9,7 +9,7 @@ import { forbiddenIn } from "./words.ts";
 import type { Cell } from "../../src/types.ts";
 
 const expected = JSON.parse(readFileSync("fixtures/expected.json", "utf8"));
-const TODO_COUNT = 6;
+const TODO_COUNT = 13; // 6 empty courses, the Scuba course, 5 people with a form not placed (3 for their Gender answer), and No form
 
 const staff = async () => {
   const [sheet] = await readBook(readFileSync("fixtures/school/staff.xlsx"));
@@ -574,4 +574,24 @@ test("header arrows sort Teachers and Courses, a second click reverses, and a ta
   // Teachers with no course have no code and go last.
   const all = await cells("code");
   expect(all.slice(0, codes.length)).toEqual(codes);
+});
+
+
+// The gender rule (added 2026-12-19 by the owner): a teacher whose answers say neither Male nor Female is on the To do
+// with the reason.
+test("a teacher whose Gender answer is not Male or Female is on the To do with the reason", async ({ page }) => {
+  watchPage(page);
+  await goBuild(page);
+  const reason = "Not placed. Gender not Male or Female, so the office places them.";
+  await toItem(page, reason);
+  await expect(page.locator("#main .why")).toContainText(reason);
+  await measure(page, "first");
+});
+
+test("a one-seat course is refused on Start with its row, and Build stays locked", async ({ page }) => {
+  const dir = await variant((file, rows) => { if (file === "courses.xlsx") rows[1][3] = 1; });
+  await dropSchool(page);
+  await page.locator('[data-k="files"]').setInputFiles(join(dir, "courses.xlsx"));
+  await expect(slot(page, "courses.xlsx").locator("[data-line]")).toHaveText("Row 2: seats must be 2 or more, for a male and a female sponsor");
+  await expect(buildButton(page)).toBeDisabled();
 });

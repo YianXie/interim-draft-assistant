@@ -387,7 +387,9 @@ test("leave short takes a short course off the To do, keeps it short, and Undo b
   assert.equal(Mock.todo().length, before - 1);
   assert.ok(!Mock.todo().some((i) => i.kind === "course" && i.cid === c.id));
   assert.deepEqual(Mock.sponsors(c.id), sponsors, "nobody moves");
-  assert.deepEqual(Mock.courseFlags(c.id).map((f) => f.level), ["check"], "still says it is short, not as a need");
+  // A gap in its Male and Female sponsors is the office's call too, once it is left short.
+  assert.ok(Mock.courseFlags(c.id).every((f) => f.level === "check"), "still says it is short, not as a need");
+  assert.match(Mock.courseFlags(c.id)[0].text, /^Needs sponsors/);
   assert.equal(Mock.describe(Mock.history()[0]), `Left ${c.name} short`);
   const v = Mock.state.version;
   Mock.leaveShort(c.id);
