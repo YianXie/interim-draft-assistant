@@ -83,7 +83,7 @@ Each file is an Excel `.xlsx` file. Only the first sheet is read. Row 1 holds th
 
 What goes under the headers:
 
-- **Type** is International or Singapore. **Seats** is a whole number. **Offered** is Yes or No.
+- **Type** is International or Singapore. **Seats** is a whole number, 2 or more: every course needs a male and a female sponsor, so a one-seat course is refused. **Offered** is Yes or No.
 - **Certificate** is the certificate a course needs, or empty. In `staff.xlsx`, **Certificates** lists what a teacher holds, separated by `;` or commas, spelled as on the course list.
 - **Email** is one address per row, and each person appears once per file. Every email on a form or in `returning.xlsx` must be in `staff.xlsx`.
 - **Choices** are course names, spelled as in `courses.xlsx`. Round 1 and Round 2 take International courses; the Singapore form takes Singapore courses.

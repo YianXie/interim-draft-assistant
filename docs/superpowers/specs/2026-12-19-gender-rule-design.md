@@ -21,7 +21,10 @@ also took "gender" off the forbidden-words list ("mixed" stays).
   Male and one Female sponsor: hard.
 - A course that runs anyway (returning sponsor, or someone kept) gets a slack for each of Male and Female it lacks; the
   new first stage minimises them, ahead of empty seats. Values are now [gaps, short, (owed), score, no-form, (fit…)].
-- A one-seat course cannot hold both, so is exempt everywhere.
+- One seat cannot hold both. The owner says there should never be one: Start refuses a course list with a one-seat
+  course ("seats must be 2 or more, for a male and a female sponsor"), the Import screen marks the seats red and never
+  takes fewer than 2 from last year, and `tools/convert.ts` sets 2 and reports it. The solver and recheck still exempt
+  one seat, for the made-up schools in unit tests.
 - `recheck` adds GENDER (a placed teacher without Male or Female, off their own returning course) and MIX (a full,
   non-returning course of 2+ seats lacking one). `tools/expected.py` models the same, independently.
 

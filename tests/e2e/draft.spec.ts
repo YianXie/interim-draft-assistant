@@ -587,3 +587,11 @@ test("a teacher whose Gender answer is not Male or Female is on the To do with t
   await expect(page.locator("#main .why")).toContainText(reason);
   await measure(page, "first");
 });
+
+test("a one-seat course is refused on Start with its row, and Build stays locked", async ({ page }) => {
+  const dir = await variant((file, rows) => { if (file === "courses.xlsx") rows[1][3] = 1; });
+  await dropSchool(page);
+  await page.locator('[data-k="files"]').setInputFiles(join(dir, "courses.xlsx"));
+  await expect(slot(page, "courses.xlsx").locator("[data-line]")).toHaveText("Row 2: seats must be 2 or more, for a male and a female sponsor");
+  await expect(buildButton(page)).toBeDisabled();
+});

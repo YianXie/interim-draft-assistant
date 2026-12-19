@@ -15,11 +15,13 @@ test("courses take code and seats from the allocation, type from the country", (
   assert.deepEqual(files["courses.xlsx"], [
     HEADERS["courses.xlsx"],
     ["AUST-1", "Great Ocean Road", "International", 3, "Yes", "", "Australia", "Portside", "v1"],
-    ["TASL-2", "River Walk", "International", 1, "Yes", "", "Tasland", "Tash", "v2"],
+    ["TASL-2", "River Walk", "International", 2, "Yes", "", "Tasland", "Tash", "v2"],
     ["NOTRUN-1", "Glacier Camp", "International", 2, "No", "", "Moravia", "Morv", "v3"],
-    ["SING-1", "Garden Trails", "Singapore", 1, "Yes", "", "Singapore", "Singapore", "v4"],
+    ["SING-1", "Garden Trails", "Singapore", 2, "Yes", "", "Singapore", "Singapore", "v4"],
   ]);
   assert.ok(has(report, "Glacier Camp", "NOTRUN-1", "not offered"));
+  // One sponsor last year: 2 seats, since every course needs a male and a female sponsor.
+  assert.ok(has(report, "River Walk", "1 seat", "set to 2"));
 });
 
 test("a not-offered code never repeats a code already in use", () => {
@@ -57,7 +59,7 @@ test("a (FEMALE) or (MALE) choice is matched without the marker, and the marked 
 
 test("a course named with other punctuation on the allocation still gets its code, with no report line", () => {
   const courses = [...rawSchool()["courses.xlsx"], ["Hill — Lake Loop", "v5", "Tash", "Tasland"]];
-  const allocation = [...rawSchool()["allocation.xlsx"], ["HILL-1", "HILL-1 Hill: Lake Loop", "Eve Ng", "", ""]];
+  const allocation = [...rawSchool()["allocation.xlsx"], ["HILL-1", "HILL-1 Hill: Lake Loop", "Eve Ng", "Cara Lim", ""]];
   const { files, report } = run({ "courses.xlsx": courses, "allocation.xlsx": allocation });
   assert.ok(files["courses.xlsx"].some((r) => r[0] === "HILL-1" && r[1] === "Hill — Lake Loop"));
   assert.ok(!has(report, "Lake Loop"));
@@ -239,7 +241,7 @@ test("without the allocation, code and seats come from courses.xlsx, every cours
     ["AUST-1", "Great Ocean Road", "International", 3, "Yes", "", "Australia", "Portside", "v1"],
     ["TASL-2", "River Walk", "International", 2, "Yes", "", "Tasland", "Tash", "v2"],
     ["", "Glacier Camp", "International", 2, "Yes", "", "Moravia", "Morv", "v3"],
-    ["SING-1", "Garden Trails", "Singapore", 1, "Yes", "", "Singapore", "Singapore", "v4"],
+    ["SING-1", "Garden Trails", "Singapore", 2, "Yes", "", "Singapore", "Singapore", "v4"],
   ]);
   assert.ok(has(report, "Glacier Camp", "no course code"));
   assert.ok(has(report, "Glacier Camp", "seats", "2"));

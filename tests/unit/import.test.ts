@@ -460,3 +460,9 @@ test("a later form's Gender answer replaces that round's, and is read with the r
   assert.equal(now.gender, null, "Round 1 and Singapore now differ");
   assert.equal(school.teachers.find((x) => x.id === t.id)!.gender, t.gender, "the School given is not changed");
 });
+
+test("a one-seat course is refused: every course needs a male and a female sponsor", async () => {
+  const out = await run((rows) => (rows["courses.xlsx"][5][3] = 1));
+  assert.equal(out.school, null);
+  assert.equal(out.slots["courses.xlsx"], "courses.xlsx, row 6: seats must be 2 or more, for a male and a female sponsor");
+});

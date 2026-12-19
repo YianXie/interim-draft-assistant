@@ -153,7 +153,7 @@ export function Docs() {
         <li>Anyone who sent a form is placed only on a course they listed, in any round.</li>
         <li>A course with a returning sponsor always runs, even with seats empty. Any other course runs with every seat filled, or not at all.</li>
         <li>Only a teacher whose <b>Gender</b> answer is Male or Female is placed. Anyone else, and anyone who sent no form, is left on To do for the office to place by hand. A returning sponsor stays on their course whatever their answer.</li>
-        <li>A course of two or more seats runs only with at least one Male and one Female sponsor, unless it has a returning sponsor.</li>
+        <li>A course runs only with at least one Male and one Female sponsor, unless it has a returning sponsor. So every course needs 2 seats or more: a one-seat course is refused on Start.</li>
       </ul>
 
       <h3 id="priority">Priority order</h3>

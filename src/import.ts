@@ -160,6 +160,8 @@ function readCourses(file: string, rows: Row[]): Course[] {
     if (names.has(text(name))) refuse(file, r.n, "course name appears twice");
     if (!type) refuse(file, r.n, "type must be International or Singapore");
     if (!Number.isInteger(seats) || seats < 1) refuse(file, r.n, "seats must be a positive whole number");
+    // Every course needs a Male and a Female sponsor, so one seat is always a mistake (owner, 2026-12-19).
+    if (seats < 2) refuse(file, r.n, "seats must be 2 or more, for a male and a female sponsor");
     if (!offered) refuse(file, r.n, "offered must be Yes or No");
     codes.add(id);
     names.add(text(name));

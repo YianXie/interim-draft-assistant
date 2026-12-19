@@ -241,7 +241,8 @@ export function settle(books: Book[], decisions: Decisions): Settled {
     if (set && /^\d+$/.test(set) && Number(set) > 0) { c.seats = Number(set); c.seatsFrom = "set"; continue; }
     if (c.seats > 0) continue;
     const before = lastByName.get(loose(c.name));
-    if (before && before.sponsors > 0) { c.seats = before.sponsors; c.seatsFrom = "last year"; } else { c.seats = 2; c.seatsFrom = "default"; }
+    // A course needs a Male and a Female sponsor, so never fewer than 2, even when last year had one.
+    if (before && before.sponsors > 0) { c.seats = Math.max(2, before.sponsors); c.seatsFrom = "last year"; } else { c.seats = 2; c.seatsFrom = "default"; }
   }
   for (const c of courses) {
     const set = decided(`offered:${c.name}`);

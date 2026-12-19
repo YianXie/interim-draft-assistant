@@ -131,6 +131,12 @@ export function convert(raw: Raw, { past = false }: { past?: boolean } = {}): Co
     if (!past) report.push(`courses.xlsx: "${c.name}" is not on the allocation, so it is marked not offered as ${c.code}`);
   }
 
+  // One seat cannot hold a male and a female sponsor, and Start refuses it: a course with 1 seat (from the list or last
+  // year's sponsors) gets 2, said here.
+  for (const c of courses) if (c.seats === 1) {
+    c.seats = 2;
+    report.push(`courses.xlsx: "${c.name}" had 1 seat; set to 2, for a male and a female sponsor; check it`);
+  }
   const files: Record<string, Rows> = {};
   files["courses.xlsx"] = [HEADERS["courses.xlsx"], ...courses.map((c) => [
     c.code, c.name, norm(c.country) === "singapore" ? "Singapore" : "International", c.seats ?? 2, c.offered ?? "Yes", "", c.country, c.city, c.vendor,
