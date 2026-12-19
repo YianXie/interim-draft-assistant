@@ -31,7 +31,8 @@ export function Start() {
         {" "}<h1 className="big" aria-live={ui.phase === "building" || ui.buildFailed ? "polite" : undefined} data-big="">{ui.buildFailed ? "Couldn't build a draft from these files" : startTab === "now" ? "Drop this year's files here" : "Drop last year's four files here"}</h1>
         {" "}<div className="links"><label className="link choose">Choose files<input type="file" multiple accept=".xlsx,.zip" data-k="files" onChange={(e) => act.files(e.target)} /></label>
         {" "}<button className="link sample" data-act="sample" onClick={act.sample}>Use sample data</button>
-        {" "}<a className="link sample-zip" data-k="sample-zip" href={`sample/${startTab === "now" ? "sample-this-year.zip" : "sample-last-year.zip"}`} download>Download sample data</a></div>
+        {" "}<a className="link sample-zip" data-k="sample-zip" href={`sample/${startTab === "now" ? "sample-this-year.zip" : "sample-last-year.zip"}`} download>Download sample data</a>
+        {" "}<button className="link" data-act="import" data-k="import" onClick={act.importer}>Import office files</button></div>
         {" "}<StartTabs />
         {" "}<div className={`gap${fitRow ? " tight" : ""}`} data-rows="" aria-live="polite" data-start-panel="now" hidden={startTab !== "now"}>
           {" "}<p className="q intro">Needed every year. round2.xlsx and singapore.xlsx are optional, since those forms come after Round 1: a form file left out counts as nobody having sent that form.</p>

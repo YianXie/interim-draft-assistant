@@ -7,11 +7,12 @@ import { BottomLine, TopBar } from "./Bars";
 import { FrameView } from "./Cards";
 import { TodoHome } from "./Todo";
 import { CoursesHome, TeachersHome } from "./Lists";
+import { Import } from "./Import";
 
 export function App({ head, done }: { head: HTMLElement; done: HTMLElement }) {
   const onDraft = ui.phase === "draft";
   useLayoutEffect(() => { head.hidden = done.hidden = !onDraft; });
-  if (!onDraft) return ui.phase === "loading" ? null : <Start />;
+  if (!onDraft) return ui.phase === "loading" ? null : ui.phase === "import" ? <Import /> : <Start />;
   const f = top_();
   return (
     <>

@@ -8,10 +8,11 @@ import { recheck, newProblems } from "../recheck.ts";
 import { sheetsFor, fileName } from "../export.ts";
 import { expand } from "../drop.ts";
 import { writeBook } from "../xlsx.ts";
+import { addFiles as importFiles, importAct, redrawWith } from "./importer.ts";
 import { addSnapshot, loadAll, replaceUpload, saveUpload, wipe } from "../store.ts";
 import type { HeldFile, NamedFile, Pair, School, Slots, Snapshot, TodoItem } from "../types";
 
-export type Phase = "loading" | "start" | "building" | "draft";
+export type Phase = "loading" | "start" | "building" | "draft" | "import";
 export type Tab = "todo" | "teachers" | "courses";
 export type List = "courses" | "teachers";
 export type FrameKind = "teacher" | "course" | "move" | "asked" | "history" | "forms";
@@ -394,6 +395,20 @@ export const act = {
   startOver() { startOver(); },
   search(which: List, value: string) { view.q[which] = value; refresh(); },
   files(input: HTMLInputElement) { addFiles(chosen(input)); input.value = ""; },
+  // The Import screen: opened from Start, and left for Start with the files it made, or with none.
+  importer() { if (ui.phase !== "start") return; ui.phase = "import"; render(); window.scrollTo(0, 0); },
+  importFiles(input: HTMLInputElement) { importFiles(chosen(input)); input.value = ""; },
+  leaveImport() { if (ui.phase !== "import") return; ui.phase = "start"; render(); window.scrollTo(0, 0); },
+  async useImport() {
+    if (ui.phase !== "import") return;
+    const held = await importAct.files();
+    if (!held || ui.phase !== "import") return;
+    ui.phase = "start";
+    ui.startTab = "now";
+    ui.held.clear();
+    addFiles(held.map((f): NamedFile => ({ name: f.name, arrayBuffer: async () => f.bytes.slice().buffer as ArrayBuffer })));
+    window.scrollTo(0, 0);
+  },
   laterFiles(input: HTMLInputElement) { addLaterFiles(chosen(input)); input.value = ""; },
 };
 
@@ -413,6 +428,7 @@ function listen() {
     over = 0; mark();
     const list = dropped(e);
     if (ui.phase === "draft" && top_()?.k === "forms") addLaterFiles(list);
+    else if (ui.phase === "import") importFiles(list);
     else addFiles(list);
   });
 }
@@ -422,6 +438,7 @@ const keepStorage = () => { try { navigator.storage?.persist?.().catch(() => {})
 
 export async function boot() {
   listen();
+  redrawWith(render);
   Mock.on(render);
   Mock.onSnapshot(remember);
   Mock.onSnapshot(keepStorage);
