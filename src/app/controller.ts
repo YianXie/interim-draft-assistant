@@ -213,6 +213,8 @@ async function build() {
     return;
   }
   render();
+  // The draft opens at its top, whatever Start was scrolled to: a long To do list would otherwise keep that offset.
+  window.scrollTo(0, 0);
 }
 // Back to Start with the files still held, so the office can swap one and press Build again without dropping all of them.
 function failBuild() {

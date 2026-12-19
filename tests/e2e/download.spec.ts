@@ -141,3 +141,11 @@ test("a download that fails says so on the button and throws nothing", async ({ 
   await expect(button).toHaveText("Download");
   expect(watch.problems).toEqual([]);
 });
+
+// The gender rule (added 2026-12-19 by the owner): the three whose answers say neither Male nor Female say so in Status.
+test("teachers whose Gender answer is not Male or Female say so in the download", async ({ page }) => {
+  await goBuild(page);
+  const teachers = sheetOf(await download(page), "Teachers");
+  const status = teachers[0].indexOf("Status");
+  expect(teachers.filter((r) => r[status] === "Not placed, gender not Male or Female")).toHaveLength(3);
+});

@@ -9,7 +9,7 @@ import { forbiddenIn } from "./words.ts";
 import type { Cell } from "../../src/types.ts";
 
 const expected = JSON.parse(readFileSync("fixtures/expected.json", "utf8"));
-const TODO_COUNT = 6;
+const TODO_COUNT = 13; // 6 empty courses, the Scuba course, 5 people with a form not placed (3 for their Gender answer), and No form
 
 const staff = async () => {
   const [sheet] = await readBook(readFileSync("fixtures/school/staff.xlsx"));
@@ -574,4 +574,16 @@ test("header arrows sort Teachers and Courses, a second click reverses, and a ta
   // Teachers with no course have no code and go last.
   const all = await cells("code");
   expect(all.slice(0, codes.length)).toEqual(codes);
+});
+
+
+// The gender rule (added 2026-12-19 by the owner): a teacher whose answers say neither Male nor Female is on the To do
+// with the reason.
+test("a teacher whose Gender answer is not Male or Female is on the To do with the reason", async ({ page }) => {
+  watchPage(page);
+  await goBuild(page);
+  const reason = "Not placed. Gender not Male or Female, so the office places them.";
+  await toItem(page, reason);
+  await expect(page.locator("#main .why")).toContainText(reason);
+  await measure(page, "first");
 });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readBook, writeBook } from "../../src/xlsx.ts";
-import { parseFiles, slotName, SLOTS } from "../../src/import.ts";
+import { genderAnswer, genderOf, parseFiles, readForms, slotName, SLOTS } from "../../src/import.ts";
 import { readSchool } from "./school-fixture.ts";
 import type { Cell } from "../../src/types.ts";
 
@@ -45,7 +45,7 @@ test("six good files give the agreed school", async () => {
   assert.equal(school.courses.filter((c) => c.running).length, 48);
   assert.deepEqual(Object.keys(school.courses[0]), ["id", "name", "kind", "seats", "running", "needs"]);
   assert.deepEqual(Object.keys(school.teachers[0]),
-    ["id", "name", "email", "returning", "returningCourse", "submitted", "certificates", "prefs"]);
+    ["id", "name", "email", "returning", "returningCourse", "submitted", "certificates", "prefs", "gender", "genderAnswers"]);
   const ids = new Set(school.courses.map((c) => c.id));
   for (const t of school.teachers) {
     for (const p of t.prefs) {
@@ -158,16 +158,16 @@ test("the first sheet is read whatever its name", async () => {
 test("wrong header is refused with the file name", async () => {
   const out = await run((rows) => (rows["returning.xlsx"][0][1] = "Course"));
   assert.equal(out.school, null);
-  assert.equal(out.slots["returning.xlsx"], 'returning.xlsx, row 1: column B should be "Course Code"; headers must be exactly: Email, Course Code');
+  assert.equal(out.slots["returning.xlsx"], 'returning.xlsx, row 1: column B should be "Course Code"; headers must be exactly: Email, Course Code, Gender');
 });
 
 test("a form or course list without one of the office's columns is refused", async () => {
   const lines = {
     "round1.xlsx": "Timestamp, Email, Choice 1, Choice 2, Choice 3, Choice 4, Choice 5, Choice 6, Choice 7, " +
-      "Enhancing Learning or Safety, Notable Priorities, Final Questions or Comments",
-    "round2.xlsx": "Timestamp, Email, Choice 1, Choice 2, Choice 3",
+      "Enhancing Learning or Safety, Notable Priorities, Final Questions or Comments, Gender",
+    "round2.xlsx": "Timestamp, Email, Choice 1, Choice 2, Choice 3, Gender",
     "singapore.xlsx": "Timestamp, Email, Choice 1, Choice 2, Choice 3, Choice 4, Choice 5, " +
-      "Enhancing Learning or Safety, Additional Comments or Questions",
+      "Enhancing Learning or Safety, Additional Comments or Questions, Gender",
     "courses.xlsx": "Course Code, Course Name, Type, Seats, Offered, Certificate, Arrival Country, Arrival City, Vendor Link",
   };
   for (const [file, line] of Object.entries(lines)) {
@@ -190,7 +190,7 @@ test("timestamps, written answers, arrival places and vendor links are not read"
       for (const r of rows[file].slice(1)) {
         r[0] = "not a time";
         // Anything at all under the answer headers, even text that would be refused as a choice or an email.
-        head.forEach((h, i) => { if (i > EMAIL && !h.startsWith("Choice ")) r[i] = "Underwater Basket Weaving, x.y@elsewhere.example"; });
+        head.forEach((h, i) => { if (i > EMAIL && !h.startsWith("Choice ") && h !== "Gender") r[i] = "Underwater Basket Weaving, x.y@elsewhere.example"; });
       }
     }
     for (const r of rows["courses.xlsx"].slice(1)) r.splice(6, 3, null, 42, "not a link");
@@ -417,4 +417,46 @@ test("a certificate the course list names with a comma in it stays whole", async
   assert.deepEqual([...out.school.teachers.find((x) => x.email === email)!.certificates].sort(), ["First aid", "Scuba, open water"]);
   // Anyone who held the course's certificate still holds it under the course list's spelling.
   assert.ok(out.school.teachers.some((t) => t.email !== email && t.certificates.includes("Scuba, open water")));
+});
+
+// Gender (added 2026-12-19 by the owner): only Male or Female is placed by the draft, so anything else is for the office.
+test("a Gender answer is Male or Female whatever its letter case or spacing, anything else Other, a blank no answer", () => {
+  assert.equal(genderAnswer(" fEmale "), "Female");
+  assert.equal(genderAnswer("MALE"), "Male");
+  assert.equal(genderAnswer("Prefer not to say"), "Other");
+  assert.equal(genderAnswer("M"), "Other");
+  assert.equal(genderAnswer(""), null);
+  assert.equal(genderAnswer(null), null);
+});
+
+test("a teacher's gender is the one their answers agree on, and null for none, Other or two that differ", () => {
+  assert.equal(genderOf({ "Round 1": "Male", Singapore: "Male" }), "Male");
+  assert.equal(genderOf({ returning: "Female" }), "Female");
+  assert.equal(genderOf({}), null);
+  assert.equal(genderOf({ "Round 1": "Other" }), null);
+  assert.equal(genderOf({ "Round 1": "Male", Singapore: "Female" }), null);
+  assert.equal(genderOf({ "Round 1": "Female", Singapore: "Other" }), null);
+});
+
+test("the fixture's genders: every returning sponsor and form sender answered, but three, and nobody else", async () => {
+  const school = await readSchool();
+  const unknown = school.teachers.filter((t) => !t.gender);
+  // The six with no form, and the three answers for the office: a blank, "Prefer not to say", and two forms that differ.
+  assert.equal(unknown.length, 9);
+  assert.equal(unknown.filter((t) => !t.submitted && !t.returning).length, 6);
+  assert.deepEqual(unknown.filter((t) => t.submitted).map((t) => [...new Set(Object.values(t.genderAnswers!))].sort().join("/")).sort(), ["", "Female/Male", "Other"]);
+  assert.ok(school.teachers.filter((t) => t.returning).every((t) => t.gender));
+});
+
+test("a later form's Gender answer replaces that round's, and is read with the rest", async () => {
+  const school = await readSchool();
+  const t = school.teachers.find((x) => x.gender && x.genderAnswers!["Round 1"] && !x.genderAnswers!.Singapore)!;
+  const head = ["Timestamp", "Email", "Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Enhancing Learning or Safety", "Additional Comments or Questions", "Gender"];
+  const other = t.gender === "Male" ? "Female" : "Male";
+  const bytes = await writeBook([{ name: SHEET, rows: [head, ["", t.email, "", "", "", "", "", "", "", other]] }]);
+  const out = await readForms(school, [{ name: "singapore.xlsx", bytes }]);
+  assert.ok(out.school, JSON.stringify(out.slots));
+  const now = out.school.teachers.find((x) => x.id === t.id)!;
+  assert.equal(now.gender, null, "Round 1 and Singapore now differ");
+  assert.equal(school.teachers.find((x) => x.id === t.id)!.gender, t.gender, "the School given is not changed");
 });

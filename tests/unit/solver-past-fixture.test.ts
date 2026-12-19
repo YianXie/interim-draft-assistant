@@ -27,7 +27,7 @@ const byEmail = (sch: School, pairs: Pair[]) => {
 
 test("values equal the separate solver", () => {
   assert.equal(solved.status, "Optimal");
-  assert.equal(solved.values.length, 4);
+  assert.equal(solved.values.length, 5);
   assert.deepEqual(solved.values, expected.values);
 });
 
@@ -54,7 +54,7 @@ test("the new priority puts more owed teachers on a top-4 choice than the six-fi
   }).length;
   const withPast = top4(byEmail(school, solved.pairs));
   const withoutPast = top4(byEmail(plain, without.pairs));
-  assert.equal(withPast, solved.values[1]);
+  assert.equal(withPast, solved.values[2]);
   assert.ok(withPast > withoutPast, `${withPast} owed teachers on a top-4 choice with the past files, ${withoutPast} without`);
 });
 

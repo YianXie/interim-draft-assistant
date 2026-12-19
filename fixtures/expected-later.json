@@ -1,11 +1,12 @@
 {
   "values": [
     1,
-    20,
-    2
+    1,
+    39,
+    1
   ],
-  "placedMin": 94,
-  "placedMax": 94,
-  "runningMin": 46,
-  "runningMax": 46
+  "placedMin": 86,
+  "placedMax": 86,
+  "runningMin": 42,
+  "runningMax": 42
 }

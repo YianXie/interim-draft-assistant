@@ -76,10 +76,10 @@ Each file is an Excel `.xlsx` file. Only the first sheet is read. Row 1 holds th
 | --- | --- | --- |
 | `courses.xlsx` | Yes | Course Code, Course Name, Type, Seats, Offered, Certificate, Arrival Country, Arrival City, Vendor Link |
 | `staff.xlsx` | Yes | Email, Name, Certificates |
-| `returning.xlsx` | Yes | Email, Course Code |
-| `round1.xlsx` | Yes | Timestamp, Email, Choice 1 to Choice 7, Enhancing Learning or Safety, Notable Priorities, Final Questions or Comments |
-| `round2.xlsx` | Later is fine | Timestamp, Email, Choice 1 to Choice 3 |
-| `singapore.xlsx` | Later is fine | Timestamp, Email, Choice 1 to Choice 5, Enhancing Learning or Safety, Additional Comments or Questions |
+| `returning.xlsx` | Yes | Email, Course Code, Gender |
+| `round1.xlsx` | Yes | Timestamp, Email, Choice 1 to Choice 7, Enhancing Learning or Safety, Notable Priorities, Final Questions or Comments, Gender |
+| `round2.xlsx` | Later is fine | Timestamp, Email, Choice 1 to Choice 3, Gender |
+| `singapore.xlsx` | Later is fine | Timestamp, Email, Choice 1 to Choice 5, Enhancing Learning or Safety, Additional Comments or Questions, Gender |
 
 What goes under the headers:
 
@@ -88,6 +88,7 @@ What goes under the headers:
 - **Email** is one address per row, and each person appears once per file. Every email on a form or in `returning.xlsx` must be in `staff.xlsx`.
 - **Choices** are course names, spelled as in `courses.xlsx`. Round 1 and Round 2 take International courses; the Singapore form takes Singapore courses.
 - `returning.xlsx` lists each sponsor going back to the course they ran, by course code.
+- **Gender** is the teacher's own answer on the form (and on the returning list). Male or Female is read in any letter case. Every course of two or more seats needs at least one Male and one Female sponsor, so only Male or Female is placed by the draft: anyone else, a blank, or two forms that disagree, is listed on To do for the office to check and place by hand. Someone who sent no form has no answer, so is not placed either.
 - Timestamp, the written answers, Arrival Country, Arrival City and Vendor Link must have their headers, but the page reads nothing under them.
 
 If `round2.xlsx` or `singapore.xlsx` is not ready yet, leave it out and bring it in later with **Add forms**.
@@ -99,7 +100,7 @@ On Start, the **Last year** tab takes four more files: all four or none.
 | File | Headers in row 1 |
 | --- | --- |
 | `past-allocation.xlsx` | Course Code, Course Name, Sponsor 1, Sponsor 2, and so on. Sponsors are written by name, as in `staff.xlsx`. |
-| `past-round1.xlsx`, `past-round2.xlsx`, `past-singapore.xlsx` | The same as this year's three forms. |
+| `past-round1.xlsx`, `past-round2.xlsx`, `past-singapore.xlsx` | The same as this year's three forms, without Gender. |
 
 With them, each teacher's card and the download show how they did last year, and anyone who got none of their choices last year is put on a 1st to 4th choice first, where the rules allow. A name on last year's list that matches nobody on this year's staff list is counted, never shown.
 

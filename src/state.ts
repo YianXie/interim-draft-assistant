@@ -52,6 +52,8 @@ export interface MockApi {
   teacherFlags(tid: string): Flag[];
   courseFlags(cid: string): Flag[];
   noCert(tid: string): string;
+  genderKnown(tid: string): boolean;
+  genderGaps(cid: string): string[];
   todo(): TodoItem[];
   done(): TodoItem[];
   summary(): Summary;
@@ -224,6 +226,7 @@ function reason(tid: string) {
   if (S.moved.has(tid)) return `Moved by the office. ${cid ? own : "Not placed."}`;
   if (!cid) {
     if (!t.submitted) return "No form received. Not placed yet.";
+    if (!genderKnown(tid)) return `Not placed. ${GENDER_NOT}, so the office places them.`;
     const top = [...t.prefs].sort((a, b) => score(b) - score(a))[0];
     return top ? `Not placed. ${which(top, null)}, ${C.get(top.course)!.name}, ${verb(t, top.course)}.` : "Not placed.";
   }
@@ -249,7 +252,19 @@ function teacherFlags(tid: string) {
     if (!ch && t.submitted && !(t.returning && t.returningCourse === cid)) out.push({ level: "check", text: "Not on their list" });
     if (noCert(tid)) out.push({ level: "needs", text: noCert(tid) });
   }
+  if (!genderKnown(tid) && (t.submitted || t.returning)) out.push({ level: "needs", text: GENDER_NOT });
   return out;
+}
+
+// The gender rule (added 2026-12-19 by the owner): a course runs with at least one Male and one Female sponsor, and only
+// a teacher whose form says Male or Female is placed by the draft. Anyone else is for the office to check.
+const GENDER_NOT = "Gender not Male or Female";
+const genderKnown = (tid: string) => { const g = T.get(tid)!.gender; return g === "Male" || g === "Female"; };
+// What a course with sponsors lacks: "male", "female", both, or nothing. A course with nobody on it needs sponsors first,
+// and one with a single seat cannot hold both.
+function genderGaps(cid: string) {
+  const here = sponsors(cid).map((t) => T.get(t)!.gender);
+  return here.length && C.get(cid)!.seats >= 2 ? (["Male", "Female"] as const).filter((g) => !here.includes(g)).map((g) => g.toLowerCase()) : [];
 }
 
 // The certificate this teacher lacks for the course they are on, in the words the options list uses. "" when nothing is missing.
@@ -271,15 +286,18 @@ function courseFlags(cid: string) {
   else if (list.length < c.seats) out.push({ level, text: `Needs sponsors: ${list.length} of ${c.seats}` });
   if (list.length > c.seats) out.push({ level: "check", text: `Over by ${list.length - c.seats}` });
   if (list.some(noCert)) out.push({ level: "needs", text: "Certificate missing" });
+  // Left short by the office, it runs with the sponsors it has, so a missing one is a check, not something that needs them.
+  const gaps = genderGaps(cid);
+  if (gaps.length) out.push({ level, text: `Needs a ${gaps.join(" and a ")} sponsor` });
   return out;
 }
 
-// What still needs the office, in the order it is shown: offered courses that are short, empty, over their seats or have a
-// sponsor without the certificate, people with a form not placed, then one group for everyone with no form who is not placed.
+// What still needs the office, in the order it is shown: offered courses that are short, empty, over their seats, have a
+// sponsor without the certificate or lack a Male or a Female sponsor, people with a form not placed, then one group for everyone with no form who is not placed.
 // Anyone the office left unplaced is done, and so is a course it left short, unless a hand move also put it past a rule.
 function todo(): TodoItem[] {
   if (!S.history.length) return [];
-  const out = courses().filter((c) => (sponsors(c.id).length < c.seats && !S.short.has(c.id)) || pastRule(c.id)).map((c): TodoItem => ({ kind: "course", cid: c.id }));
+  const out = courses().filter((c) => ((sponsors(c.id).length < c.seats || genderGaps(c.id).length) && !S.short.has(c.id)) || pastRule(c.id)).map((c): TodoItem => ({ kind: "course", cid: c.id }));
   const open = D.teachers.filter((t) => !S.placements[t.id] && !S.left.has(t.id));
   for (const t of open) if (t.submitted) out.push({ kind: "teacher", tid: t.id });
   const noForm = open.filter((t) => !t.submitted).map((t) => t.id);
@@ -419,4 +437,4 @@ function describe(snap: Snapshot) {
 }
 
 export const Mock: MockApi = { state: S, school: () => D, on, onSnapshot, init, build, teacher, course, teachers, courses, allCourses, label, contact, placedOn, sponsors, seatsLeft, choice, choiceText, past, lastYear, lastYearLine, thisYear, fit, fitLine, fitSearch, fitTags, status, reason,
-  teacherFlags, courseFlags, noCert, todo, done, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };
+  teacherFlags, courseFlags, noCert, genderKnown, genderGaps, todo, done, summary, optionsFor, whoAsked, othersQualify, move, leave, leaveShort, addForms, undo, canUndo, restore, setNames, describe, handOff, history: () => [...S.history] };

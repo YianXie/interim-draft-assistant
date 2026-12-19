@@ -47,16 +47,16 @@ test("without fit, values equal expected.json", () => {
 
 test("with fit, the first values equal today's and the fit value equals expected-fit.json", () => {
   assert.equal(solved.status, "Optimal");
-  assert.equal(solved.values.length, 5);
-  assert.deepEqual(solved.values.slice(0, 3), expected.values);
-  assert.equal(solved.values[3], expectedFit.values[3]);
+  assert.equal(solved.values.length, 6);
+  assert.deepEqual(solved.values.slice(0, 4), expected.values);
+  assert.equal(solved.values[4], expectedFit.values[4]);
 });
 
 test("the keep value is placed minus moved from the plain draft", (t) => {
   assert.deepEqual(plain.teachers.map((x) => x.id), school.teachers.map((x) => x.id), "the same T numbers");
   const moved = movedFrom(plainSolved.pairs, solved.pairs);
   t.diagnostic(`moved from the plain draft: ${moved}`);
-  assert.equal(solved.values[4], plainSolved.pairs.length - moved);
+  assert.equal(solved.values[5], plainSolved.pairs.length - moved);
   assert.equal(solved.pairs.length, expected.placedMin);
 });
 
@@ -64,13 +64,13 @@ test("with last year's files too", async (t) => {
   const s = await readPastFitSchool(seeded(5));
   const r = solveDraft(highs, s);
   assert.equal(r.status, "Optimal");
-  assert.equal(r.values.length, 6);
-  assert.deepEqual(r.values.slice(0, 4), expectedPast.values);
-  assert.equal(r.values[4], expectedPastFit.values[4]);
+  assert.equal(r.values.length, 7);
+  assert.deepEqual(r.values.slice(0, 5), expectedPast.values);
+  assert.equal(r.values[5], expectedPastFit.values[5]);
   const p = solveDraft(highs, await readPastSchool(seeded(5)));
   const moved = movedFrom(p.pairs, r.pairs);
   t.diagnostic(`moved from the plain draft: ${moved}`);
-  assert.equal(r.values[5], p.pairs.length - moved);
+  assert.equal(r.values[6], p.pairs.length - moved);
   assert.deepEqual(recheck(s, r.pairs), []);
 });
 
@@ -114,7 +114,7 @@ test("the same fact twice counts once", () => {
   const s = { ...plain, teachers, fit: true };
   assert.deepEqual(toInstance(s).fits, [`${tid}|${cid}`]);
   const r = solveDraft(highs, s);
-  assert.equal(r.values[3], 1);
+  assert.equal(r.values[4], 1);
 });
 
 test("fits are ordered by teacher email, then course code", () => {

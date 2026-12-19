@@ -1,7 +1,7 @@
 // Turns the office's raw workbooks (as row arrays, header first) into the rows of the six files the page reads,
 // with one report line for everything it could not settle. It never guesses: an unmatched course or name is left
 // blank or as written and reported. Columns are found by key words, so the forms' own wording is not written here.
-import { HEADERS } from "../../src/import.ts";
+import { GENDER, HEADERS } from "../../src/import.ts";
 import { norm, cleanEmail, courseIndex, nameKeys, findColumn, marker, stripMarker, role } from "./match.ts";
 import type { Cell } from "../../src/types.ts";
 
@@ -145,8 +145,10 @@ export function convert(raw: Raw, { past = false }: { past?: boolean } = {}): Co
     const ts = column(file, head, ["timestamp"], "Timestamp");
     const em = column(file, head, ["email"], "Email");
     const choiceAt = ORDINAL.slice(0, nChoices).map((o, i) => column(file, head, [o, "preference"], `Choice ${i + 1}`));
-    const answers = want.slice(2 + nChoices);
+    const answers = want.slice(2 + nChoices).filter((h) => h !== GENDER);
     const answerAt = answers.map((h) => column(file, head, ANSWER_WORDS[h], h));
+    // Gender is new on the forms (2026-12-19): a raw form without it gives a blank, and that teacher is for the office.
+    const genderAt = findColumn(head, ["gender"]);
     const kept = new Map<string, Entry>(); // email → { n, row, t }
     for (const { n, cells } of body(raw[file]!)) {
       const e = email(file, n, cells[em]);
@@ -170,7 +172,7 @@ export function convert(raw: Raw, { past = false }: { past?: boolean } = {}): Co
         return stripMarker(v);
       });
       while (choices.length < nChoices) choices.push("");
-      const entry: Entry = { n, t: time(cells[ts]), row: [cells[ts] ?? "", e, ...choices, ...answerAt.map((i) => text(cells[i]))] };
+      const entry: Entry = { n, t: time(cells[ts]), row: [cells[ts] ?? "", e, ...choices, ...answerAt.map((i) => text(cells[i])), genderAt < 0 ? "" : text(cells[genderAt])] };
       const had = kept.get(e);
       if (!had) {
         kept.set(e, entry);
@@ -194,7 +196,8 @@ export function convert(raw: Raw, { past = false }: { past?: boolean } = {}): Co
       "past-allocation.xlsx": [["Course Code", "Course Name", ...Array.from({ length: n }, (_, i) => `Sponsor ${i + 1}`)],
         ...ran.map((r) => [r.code, r.course.name, ...Array.from({ length: n }, (_, i) => r.names[i] ?? "")])],
     };
-    for (const file of FORMS) out[`past-${file}`] = [HEADERS[`past-${file}`], ...(files[file]?.slice(1) ?? [])];
+    // Last year's forms have no Gender column, so the cell written for it is dropped.
+    for (const file of FORMS) out[`past-${file}`] = [HEADERS[`past-${file}`], ...(files[file]?.slice(1) ?? []).map((r) => r.slice(0, HEADERS[`past-${file}`].length))];
     // The Last year tab refuses one person on two courses, but can only tell once this year's staff.xlsx is beside it.
     const on = new Map<string, string[]>();
     for (const r of ran) for (const who of r.names) on.set(norm(who), [...(on.get(norm(who)) ?? []), r.course.name]);
@@ -209,7 +212,8 @@ export function convert(raw: Raw, { past = false }: { past?: boolean } = {}): Co
   const rh = raw["returning.xlsx"]![0] ?? [];
   const rEm = column("returning.xlsx", rh, ["email"], "Email");
   const rCode = column("returning.xlsx", rh, ["prior", "course"], "Prior Course");
-  const back = new Map<string, [string, string]>();
+  const rGender = findColumn(rh, ["gender"]);
+  const back = new Map<string, [string, string, string]>();
   for (const { n, cells } of body(raw["returning.xlsx"]!)) {
     const e = email("returning.xlsx", n, cells[rEm]);
     if (!e) continue;
@@ -219,7 +223,7 @@ export function convert(raw: Raw, { past = false }: { past?: boolean } = {}): Co
     }
     const code = text(cells[rCode]);
     if (!codes.has(code)) report.push(`returning.xlsx, row ${n}: course code "${code}" is not one of this year's codes; check it by hand`);
-    back.set(e, [e, code]);
+    back.set(e, [e, code, rGender < 0 ? "" : text(cells[rGender])]);
   }
   files["returning.xlsx"] = [HEADERS["returning.xlsx"], ...back.values()];
 

@@ -3,12 +3,12 @@
 import { readBook } from "./xlsx.ts";
 import { PAST_SLOTS, PAST_FORMS, normName, lastYearResults } from "./past.ts";
 import type { PastForm } from "./past.ts";
-import type { Cell, Course, HeldFile, Round, School, Sheet, Slots, Teacher } from "./types";
+import type { Cell, Course, GenderAnswer, HeldFile, Round, School, Sheet, Slots, Teacher } from "./types";
 
 // A non-empty row of a sheet: n is its sheet row number.
 interface Row { n: number; cells: Cell[] }
 // A row of returning.xlsx or a form: its email, then the cells read after it.
-interface EmailRow { n: number; email: string; cells: Cell[] }
+interface EmailRow { n: number; email: string; cells: Cell[]; gender: Cell }
 interface StaffRow { n: number; email: string; name: string; certificates: string[] }
 interface AllocationRow { n: number; course: string; sponsors: string[] }
 interface FitEntry { n: number; email: string; course: string | null; kind: string; fact: string; quote: string }
@@ -33,17 +33,20 @@ const ANSWERS: Record<string, string[]> = {
   round2: [],
   singapore: ["Enhancing Learning or Safety", "Additional Comments or Questions"],
 };
-const form = (name: string, n: number) => ["Timestamp", "Email", ...choices(n), ...ANSWERS[name]];
+// This year's forms, and the returning list, end with the teacher's own answer to Gender (added 2026-12-19 by the owner):
+// a course runs only with at least one Male and one Female sponsor. Last year's forms have no such column.
+export const GENDER = "Gender";
+const form = (name: string, n: number, gender = true) => ["Timestamp", "Email", ...choices(n), ...ANSWERS[name], ...(gender ? [GENDER] : [])];
 export const HEADERS: Record<string, string[]> = {
   "courses.xlsx": ["Course Code", "Course Name", "Type", "Seats", "Offered", "Certificate", "Arrival Country", "Arrival City", "Vendor Link"],
   "staff.xlsx": ["Email", "Name", "Certificates"],
-  "returning.xlsx": ["Email", "Course Code"],
+  "returning.xlsx": ["Email", "Course Code", GENDER],
   "round1.xlsx": form("round1", 7),
   "round2.xlsx": form("round2", 3),
   "singapore.xlsx": form("singapore", 5),
-  "past-round1.xlsx": form("round1", 7),
-  "past-round2.xlsx": form("round2", 3),
-  "past-singapore.xlsx": form("singapore", 5),
+  "past-round1.xlsx": form("round1", 7, false),
+  "past-round2.xlsx": form("round2", 3, false),
+  "past-singapore.xlsx": form("singapore", 5, false),
   [FIT]: ["Email", "Course Code", "Kind", "Fact", "Quote"],
 };
 const ALLOCATION = PAST_SLOTS[0];
@@ -177,15 +180,16 @@ function readStaff(file: string, rows: Row[]): StaffRow[] {
   return out;
 }
 
-// returning.xlsx gives cells [Course Code]; a form gives just its choices, Choice 1 first, and nothing after them.
+// returning.xlsx gives cells [Course Code, Gender]; a form gives just its choices, Choice 1 first, and nothing after them.
+// gender is the cell under Gender, where the file has one.
 function readEmailRows(file: string, rows: Row[]): EmailRow[] {
   const seen = new Set<string>();
   const head = HEADERS[file];
-  const at = head.indexOf("Email");
+  const at = head.indexOf("Email"), g = head.indexOf(GENDER);
   const first = head.indexOf("Choice 1");
   const until = first < 0 ? head.length : first + head.filter((h) => h.startsWith("Choice ")).length;
   const out: EmailRow[] = [];
-  eachRow(rows, (r) => out.push({ n: r.n, email: email(file, r, seen, at), cells: r.cells.slice(first < 0 ? at + 1 : first, until) }));
+  eachRow(rows, (r) => out.push({ n: r.n, email: email(file, r, seen, at), cells: r.cells.slice(first < 0 ? at + 1 : first, until), gender: g < 0 ? null : r.cells[g] ?? null }));
   return out;
 }
 
@@ -274,6 +278,26 @@ export async function formAnswers(file: string, bytes: Uint8Array): Promise<{ em
     if (e instanceof Refusal) throw new Error(e.message);
     throw e;
   }
+}
+
+// A Gender answer as the page reads it: Male or Female whatever its letter case or spacing, anything else typed Other,
+// and a blank cell no answer at all. What was typed is never kept, so nothing written there is put on screen.
+export function genderAnswer(v: unknown): GenderAnswer | null {
+  const t = text(v).toLowerCase().replace(/\s+/g, " ");
+  if (!t) return null;
+  return t === "male" ? "Male" : t === "female" ? "Female" : "Other";
+}
+const answer = (t: Teacher, from: string, v: Cell) => {
+  const a = genderAnswer(v);
+  if (a) t.genderAnswers![from] = a;
+};
+// A teacher's gender for the draft: Male or Female when every answer they gave says it; null when they gave none, any
+// answer is Other, or two answers differ. Only Male and Female are placed by the draft; the rest are for the office.
+export function genderOf(answers: Record<string, GenderAnswer>): "Male" | "Female" | null {
+  const said = new Set(Object.values(answers));
+  if (said.size !== 1) return null;
+  const [one] = said;
+  return one === "Other" ? null : one;
 }
 
 export async function parseFiles(files: HeldFile[], random: (n: number) => number = secureRandom): Promise<{ school: School | null; slots: Slots; otherCerts: number }> {
@@ -408,13 +432,14 @@ export async function parseFiles(files: HeldFile[], random: (n: number) => numbe
     pool.pop();
     teachers.set(s.email, {
       id, name: s.name, email: s.email, returning: false, returningCourse: null,
-      submitted: false, certificates: [...new Set(s.certificates.map(cert))], prefs: [],
+      submitted: false, certificates: [...new Set(s.certificates.map(cert))], prefs: [], gender: null, genderAnswers: {},
     });
   }
   for (const r of got["returning.xlsx"] as EmailRow[]) {
     const c = byId!.get(text(r.cells[0]))!;
-    if (!c.running) continue; // a not-offered course: treated like anyone else
     const t = teachers.get(r.email)!;
+    answer(t, "returning", r.gender);
+    if (!c.running) continue; // a not-offered course: treated like anyone else
     t.returning = true;
     t.returningCourse = c.id;
   }
@@ -422,11 +447,13 @@ export async function parseFiles(files: HeldFile[], random: (n: number) => numbe
     for (const r of got[file] as EmailRow[]) {
       const t = teachers.get(r.email)!;
       t.submitted = true;
+      answer(t, round, r.gender);
       r.cells.forEach((c, i) => {
         if (!blank(c)) t.prefs.push({ course: byName!.get(text(c))!.id, rank: i + 1, round });
       });
     }
   }
+  for (const t of teachers.values()) t.gender = genderOf(t.genderAnswers!);
   const school: School = { courses: courses!, teachers: [...teachers.values()] };
   if (fit) {
     for (const t of school.teachers) t.fit = [];
@@ -493,15 +520,21 @@ export async function readForms(school: School, files: HeldFile[]): Promise<{ sc
     if (!got[file]) continue;
     const round = FORMS[file];
     rounds.push(round);
-    for (const t of next.teachers) t.prefs = t.prefs.filter((p) => p.round !== round);
+    for (const t of next.teachers) {
+      t.prefs = t.prefs.filter((p) => p.round !== round);
+      t.genderAnswers = { ...t.genderAnswers };
+      delete t.genderAnswers[round];
+    }
     for (const r of got[file]) {
       const t = teachers.get(r.email)!;
       t.submitted = true;
+      answer(t, round, r.gender);
       senders.add(t.id);
       r.cells.forEach((c, i) => {
         if (!blank(c)) t.prefs.push({ course: byName.get(text(c))!.id, rank: i + 1, round });
       });
     }
   }
+  for (const t of next.teachers) t.gender = genderOf(t.genderAnswers ?? {});
   return { school: next, slots, rounds, senders: [...senders].sort() };
 }

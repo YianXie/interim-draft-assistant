@@ -6,7 +6,7 @@ import { recheck, newProblems } from "../../src/recheck.ts";
 import type { Problem } from "../../src/recheck.ts";
 import type { Pair, School, Teacher } from "../../src/types.ts";
 
-const ALL_CODES = ["ONE_COURSE", "RETURNING_MOVED", "NOT_RANKED", "CERTIFICATE", "OVER_SEATS", "UNDER_SEATS", "NOT_OFFERED", "NOT_A_TEACHER"];
+const ALL_CODES = ["ONE_COURSE", "RETURNING_MOVED", "NOT_RANKED", "CERTIFICATE", "OVER_SEATS", "UNDER_SEATS", "NOT_OFFERED", "NOT_A_TEACHER", "GENDER"];
 let school: School, pairs: Pair[], courseOf: Map<string, string>;
 before(async () => {
   school = await readSchool();
@@ -53,6 +53,12 @@ const broken: Record<string, () => Pair[]> = {
     const [t, c] = pairs[0];
     return [...without(t), ["T0", c], [t, c]];
   },
+  GENDER: () => {
+    // Someone whose form says neither Male nor Female, put on a course they ranked.
+    const t = school.teachers.find((x) => x.submitted && !x.gender && !courseOf.has(x.id) && x.prefs.some((p) => school.courses.find((c) => c.id === p.course)!.running))!;
+    const c = t.prefs.find((p) => school.courses.find((x) => x.id === p.course)!.running)!.course;
+    return [...pairs, [t.id, c]];
+  },
   NOT_OFFERED: () => {
     const c = school.courses.find((x) => !x.running)!;
     const [t] = pairs[0];
@@ -81,6 +87,18 @@ test("a returning course may run short, others may not", () => {
   assert.deepEqual(recheck(school, without(t)), [{ code: "UNDER_SEATS", id: plain.id }]);
 });
 
+test("a course without a returning sponsor needs a Male and a Female sponsor", () => {
+  const rc = returningCourses();
+  const c = school.courses.find((x) => x.running && !rc.has(x.id) && pairs.filter(([, id]) => id === x.id).length === x.seats)!;
+  const here = pairs.filter(([, id]) => id === c.id).map(([t]) => t);
+  const g = school.teachers.find((t) => t.id === here[0])!.gender;
+  // The same draft, with every sponsor there answering as the first one did: a course of one gender.
+  const same = { ...school, teachers: school.teachers.map((t) => (here.includes(t.id) ? { ...t, gender: g } : t)) };
+  assert.deepEqual(recheck(same, pairs), [{ code: "MIX", id: c.id }]);
+  // A returning course may lack one: INT-01 runs with its returning sponsor alone.
+  assert.ok(!recheck(school, pairs).some((p) => p.id === "INT-01"));
+});
+
 test("a returning sponsor left unplaced is flagged", () => {
   const t = school.teachers.find((x) => x.returning && x.returningCourse && courseOf.get(x.id) === x.returningCourse)!;
   assert.ok(has(recheck(school, without(t.id)), "RETURNING_MOVED"));
@@ -90,10 +108,10 @@ test("a returning sponsor left unplaced is flagged", () => {
 // newProblems: a small invented school, so each case names exactly what it adds.
 const mini = {
   teachers: [
-    { id: "T1", prefs: [{ course: "A" }, { course: "B" }], certificates: [], returning: false, returningCourse: null },
-    { id: "T2", prefs: [{ course: "A" }], certificates: [], returning: false, returningCourse: null },
-    { id: "T3", prefs: [{ course: "A" }, { course: "B" }], certificates: [], returning: false, returningCourse: null },
-    { id: "T4", prefs: [{ course: "C" }], certificates: [], returning: false, returningCourse: null },
+    { id: "T1", prefs: [{ course: "A" }, { course: "B" }], certificates: [], returning: false, returningCourse: null, gender: "Male" },
+    { id: "T2", prefs: [{ course: "A" }], certificates: [], returning: false, returningCourse: null, gender: "Female" },
+    { id: "T3", prefs: [{ course: "A" }, { course: "B" }], certificates: [], returning: false, returningCourse: null, gender: "Female" },
+    { id: "T4", prefs: [{ course: "C" }], certificates: [], returning: false, returningCourse: null, gender: "Male" },
   ],
   courses: [
     { id: "A", seats: 1, running: true, needs: null },
@@ -131,6 +149,6 @@ test("a new course left short is a new problem", () => {
 test("filling a short kept course removes a problem and adds none", () => {
   const kept: Pair[] = [["T4", "C"]];
   assert.deepEqual(recheck(mini, kept), [{ code: "UNDER_SEATS", id: "C" }]);
-  const two = { ...mini, teachers: [...mini.teachers, { id: "T5", prefs: [{ course: "C" }], certificates: [], returning: false, returningCourse: null }] } as School;
+  const two = { ...mini, teachers: [...mini.teachers, { id: "T5", prefs: [{ course: "C" }], certificates: [], returning: false, returningCourse: null, gender: "Female" }] } as School;
   assert.deepEqual(newProblems(two, kept, [...kept, ["T5", "C"]]), []);
 });

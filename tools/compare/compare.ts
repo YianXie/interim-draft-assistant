@@ -227,7 +227,7 @@ export function compare(school: School, draft: Placed, office: Placed): Comparis
   line("On a 1st to 3rd choice", (m) => `${m.top3} (${pct(m.top3, m.sent)} of forms)`);
   line("On a 1st to 4th choice", (m) => `${m.top4} (${pct(m.top4, m.sent)} of forms)`);
   line("Average choice, of those on a listed course", (m) => (m.meanRank === null ? "-" : m.meanRank.toFixed(2)));
-  line("Preference points (the draft's second measure)", (m) => m.points);
+  line("Preference points (the draft's third measure)", (m) => m.points);
   line("No form, placed", (m) => m.noFormPlaced);
   for (const r of ROUNDS) line(`Placed from a ${r} listing`, (m) => m.byRound[r]);
   if (school.past) {

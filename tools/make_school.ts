@@ -7,10 +7,11 @@ import { mulberry32, stamps, travel, enhancing, priorities, finalWords, singapor
 import type { Cell } from "../src/types.ts";
 
 interface Course { code: string; name: string; type: string; seats: number; offered: boolean; cert: string }
-interface Person { name: string; email: string; cert: string; returning: string | null; form: boolean }
+interface Person { name: string; email: string; cert: string; returning: string | null; form: boolean; gender: string }
 
 const SEED = 20261109;
 const ANSWER_SEED = 20261115; // timestamps and written answers only, so the choices below never move
+const GENDER_SEED = 4; // Gender answers only, drawn last, so nothing above moves. Picked from seeds 1 to 12 for the fullest draft (85 placed)
 const N3 = 2; // free offered courses with 3 seats; the rest keep 2
 const N_INT = 44; // international courses; the last four are not offered
 const out = new URL("../fixtures/school/", import.meta.url);
@@ -66,7 +67,7 @@ const pairs = shuffle(FIRST.flatMap((f) => LAST.map((l) => `${f} ${l}`))).slice(
 const people = pairs.map((n): Person => {
   const name = rename(n);
   const [f, l] = name.split(" ");
-  return { name, email: `${f}.${l}@fernhollow.example`.toLowerCase(), cert: "", returning: null, form: true };
+  return { name, email: `${f}.${l}@fernhollow.example`.toLowerCase(), cert: "", returning: null, form: true, gender: "" };
 });
 let k = 0;
 people[k].cert = "Scuba certificate"; people[k].returning = "INT-01"; people[k].form = false; k++;
@@ -88,18 +89,41 @@ for (const p of staff.filter((p) => p.form)) {
   if (rnd() < 0.6 || !got) sg.push([p.email, ...pickWeighted(sgCodes, sgW, 5).map((c) => c.name)]);
 }
 
+// Gender, from its own seed: Male or Female at random, each returning pair one of each so their course can run, and three
+// answers the office must look at: one "Prefer not to say", one blank, and one person whose two forms disagree. A few are
+// typed in capitals or with spaces, as a form might give them. People with no form have no answer anywhere.
+const sex = mulberry32(GENDER_SEED);
+for (const p of people) p.gender = sex() < 0.5 ? "Male" : "Female";
+for (const code of pairCourses) {
+  const [a, b] = people.filter((p) => p.returning === code);
+  b.gender = a.gender === "Male" ? "Female" : "Male";
+}
+const senders = staff.filter((p) => p.form && !p.returning);
+const both = senders.filter((p) => r1.some((r) => r[0] === p.email) && sg.some((r) => r[0] === p.email));
+const odd = new Map<string, [string, string]>(); // email -> [Round 1 or only answer, Singapore answer]
+odd.set(senders[3].email, ["Prefer not to say", "Prefer not to say"]);
+odd.set(senders[11].email, ["", ""]);
+odd.set(both[5].email, ["Male", "Female"]);
+const spelled = (p: Person, i: number) => (i % 9 === 4 ? p.gender.toUpperCase() : i % 13 === 6 ? ` ${p.gender.toLowerCase()} ` : p.gender);
+const genderFor = (form: string) => (email: string): string => {
+  const p = staff.find((q) => q.email === email)!, i = staff.indexOf(p);
+  const o = odd.get(email);
+  return o ? (form === "singapore" ? o[1] : o[0]) : spelled(p, i);
+};
+
 // Each form row as the office gets it: the time it was sent, then email and choices, then the written answers.
 const say = mulberry32(ANSWER_SEED);
 const others = (email: string): string[] => staff.filter((p) => p.email !== email).map((p) => p.name);
 const sent = (form: string, rows: string[][], answers: (email: string, picks: string[]) => string[]): Cell[][] => {
   const times = stamps(say, form, rows.length);
   const n = HEADERS[`${form}.xlsx`].filter((h) => h.startsWith("Choice ")).length;
-  return rows.map(([email, ...picks], i) => [times[i], email, ...picks, ...Array(n - picks.length).fill(""), ...answers(email, picks)]);
+  const gender = genderFor(form);
+  return rows.map(([email, ...picks], i) => [times[i], email, ...picks, ...Array(n - picks.length).fill(""), ...answers(email, picks), gender(email)]);
 };
 const files = {
   courses: [HEADERS["courses.xlsx"], ...courses.map((c) => [c.code, c.name, c.type, c.seats, c.offered ? "Yes" : "No", c.cert, ...travel(c)])],
   staff: [HEADERS["staff.xlsx"], ...staff.map((p) => [p.email, p.name, p.cert])],
-  returning: [HEADERS["returning.xlsx"], ...staff.filter((p) => p.returning).map((p) => [p.email, p.returning])],
+  returning: [HEADERS["returning.xlsx"], ...staff.filter((p) => p.returning).map((p) => [p.email, p.returning, genderFor("returning")(p.email)])],
   round1: [HEADERS["round1.xlsx"], ...sent("round1", r1, (email, picks) => [enhancing(say, picks, "International"), priorities(say, others(email)), finalWords(say, picks)])],
   round2: [HEADERS["round2.xlsx"], ...sent("round2", r2, () => [])],
   singapore: [HEADERS["singapore.xlsx"], ...sent("singapore", sg, (_email, picks) => [enhancing(say, picks, "Singapore"), singaporeWords(say, picks)])],

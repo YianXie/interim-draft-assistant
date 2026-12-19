@@ -107,7 +107,9 @@ test("thisYear follows the draft, a move, and Undo", () => {
   const placed = { ...draft };
   checkThisYear(placed);
   const seen = new Set(school.teachers.map((t) => Mock.thisYear(t.id)));
-  for (const k of ["notPlaced", "returning", "noForm", "top4", "5to7"]) assert.ok(seen.has(k), `nobody is ${k} in the draft`);
+  // Nobody is noForm: with no form there is no Gender answer, so the draft places nobody who sent none.
+  for (const k of ["notPlaced", "returning", "top4", "5to7"]) assert.ok(seen.has(k), `nobody is ${k} in the draft`);
+  assert.ok(!seen.has("noForm"));
 
   // An owed teacher on a top-4 choice goes to Not placed and comes back with Undo.
   const owed = withResult("none").find((t) => !t.returning && Mock.thisYear(t.id) === "top4");

@@ -16,9 +16,11 @@ const top4: LastYear = { result: "top4", rank: 1, round: "Round 1" };
 const course = (id: string, seats: number, running = true): Course => ({ id, name: `Course ${id}`, kind: "Local", seats, running, needs: null });
 const listed = (courseId: string, rank: number, round: Round = "Round 1"): Pref => ({ course: courseId, rank, round });
 // lastYear left out means the key is absent, as it is with six files.
-const teacher = (id: string, { prefs = [], lastYear, returningCourse = null, email = id.toLowerCase() }: { prefs?: Pref[]; lastYear?: LastYear | null; returningCourse?: string | null; email?: string } = {}): Teacher => ({
+// Anyone who sent a form or is returning answered Gender (Male unless given); someone with no form answered nothing.
+const teacher = (id: string, { prefs = [], lastYear, returningCourse = null, email = id.toLowerCase(), gender }: { prefs?: Pref[]; lastYear?: LastYear | null; returningCourse?: string | null; email?: string; gender?: "Male" | "Female" | null } = {}): Teacher => ({
   id, name: id, email: `${email}@fernhollow.example`, returning: returningCourse !== null, returningCourse,
   submitted: prefs.length > 0, certificates: [], prefs, ...(lastYear === undefined ? {} : { lastYear }),
+  gender: gender !== undefined ? gender : prefs.length > 0 || returningCourse !== null ? "Male" : null,
 });
 const mk = ({ teachers, courses, past }: { teachers: Teacher[]; courses: Course[]; past?: School["past"] }) => ({ school: "Made up", year: "Made up", courses, teachers, ...(past ? { past } : {}) });
 const PAST = { unmatched: [] };
@@ -68,21 +70,21 @@ const recount = (school: School, pairs: Pair[]) => {
   }).length;
 };
 
-test("without school.past there are three values and owed is null", () => {
+test("without school.past there are four values and owed is null", () => {
   const school = twoForOne();
   assert.equal("past" in school, false);
   assert.equal(toInstance(school).owed, null);
   const r = solveDraft(highs, school);
   assert.equal(r.status, "Optimal");
-  assert.equal(r.values.length, 3);
+  assert.equal(r.values.length, 4);
 });
 
 test("the owed teacher wins the seat even when it lowers the preference score", () => {
   const without = solveDraft(highs, twoForOne());
-  assert.deepEqual(without.values, [0, 50, 0]);
+  assert.deepEqual(without.values, [0, 0, 50, 0]);
   assert.deepEqual(placed(without), { A: "X", B: "Y" });
   const withPast = solveDraft(highs, twoForOne({ past: PAST }));
-  assert.deepEqual(withPast.values, [0, 1, 47, 0]);
+  assert.deepEqual(withPast.values, [0, 0, 1, 47, 0]);
   assert.deepEqual(placed(withPast), { A: "Y", B: "X" });
 });
 
@@ -91,20 +93,20 @@ test("fewest short seats still comes first", () => {
   const school = (seats: number, past?: School["past"]) => mk({
     courses: [course("R", seats), course("X", 1)],
     teachers: [
-      teacher("O", { prefs: [listed("X", 1), listed("R", 5)], lastYear: none }),
+      teacher("O", { prefs: [listed("X", 1), listed("R", 5)], lastYear: none, gender: "Female" }),
       teacher("S", { lastYear: null, returningCourse: "R" }),
     ],
     past,
   });
   const without = solveDraft(highs, school(2));
-  assert.deepEqual(without.values, [0, 23, 0]);
+  assert.deepEqual(without.values, [0, 0, 23, 0]);
   const withPast = solveDraft(highs, school(2, PAST));
-  assert.equal(withPast.values[0], without.values[0]);
-  assert.deepEqual(withPast.values, [0, 0, 23, 0]);
+  assert.equal(withPast.values[1], without.values[1]);
+  assert.deepEqual(withPast.values, [0, 0, 0, 23, 0]);
   assert.deepEqual(placed(withPast), { O: "R", S: "R" });
   // With one seat on R nothing goes short either way, and O gets X.
   const free = solveDraft(highs, school(1, PAST));
-  assert.deepEqual(free.values, [0, 1, 27, 0]);
+  assert.deepEqual(free.values, [0, 0, 1, 27, 0]);
   assert.deepEqual(placed(free), { O: "X", S: "R" });
 });
 
@@ -120,7 +122,7 @@ test("5to7, notFound, noForm and null are not owed", () => {
     const school = twoForOne({ past: PAST, b });
     assert.deepEqual(toInstance(school).owed, [], JSON.stringify(b));
     const r = solveDraft(highs, school);
-    assert.deepEqual(r.values, [0, 0, 50, 0], JSON.stringify(b));
+    assert.deepEqual(r.values, [0, 0, 0, 50, 0], JSON.stringify(b));
     assert.deepEqual(placed(r), { A: "X", B: "Y" }, JSON.stringify(b));
   }
   // Those who are owed come in the instance's order, which is by email and not by T number or row.
@@ -144,7 +146,7 @@ test("an owed returning sponsor is not counted", () => {
   });
   assert.deepEqual(toInstance(school).owed, ["S"]);
   const r = solveDraft(highs, school);
-  assert.deepEqual(r.values, [0, 0, 27, 0]);
+  assert.deepEqual(r.values, [0, 0, 0, 27, 0]);
   assert.deepEqual(placed(r), { S: "R" });
 });
 
@@ -164,21 +166,21 @@ test("an owed teacher whose only top-4 listing is in Round 2 behind a 6th in Rou
   const school = twoForOne({ past: PAST, bPrefs: [listed("X", 6), listed("X", 2, "Round 2"), listed("Y", 5)] });
   assert.deepEqual(toInstance(school).owed, ["B"]);
   const r = solveDraft(highs, school);
-  assert.deepEqual(r.values, [0, 0, 50, 0]);
+  assert.deepEqual(r.values, [0, 0, 0, 50, 0]);
   assert.deepEqual(placed(r), { A: "X", B: "Y" });
 });
 
-test("values[1] equals a recount from pairs", () => {
+test("values[2] equals a recount from pairs", () => {
   const school = mixed();
   const r = solveDraft(highs, school);
   assert.equal(r.status, "Optimal");
-  assert.equal(r.values.length, 4);
+  assert.equal(r.values.length, 5);
   // One of A, B, C, F on X's one seat and A on Y or Z: two at most. S is fixed to R and F's R is a 6th choice.
-  assert.equal(r.values[1], 2);
-  assert.equal(r.values[1], recount(school, r.pairs));
+  assert.equal(r.values[2], 2);
+  assert.equal(r.values[2], recount(school, r.pairs));
   const swap = twoForOne({ past: PAST });
   const s = solveDraft(highs, swap);
-  assert.equal(s.values[1], recount(swap, s.pairs));
+  assert.equal(s.values[2], recount(swap, s.pairs));
 });
 
 test("the draft passes recheck", () => {
@@ -202,7 +204,7 @@ test("a 1st, 2nd, 3rd or 4th choice counts, in any round", () => {
     for (const rank of ranks) {
       const r = solveDraft(highs, alone([listed("X", rank, round)]));
       assert.equal(r.status, "Optimal");
-      assert.equal(r.values[1], 1, `${round} rank ${rank}`);
+      assert.equal(r.values[2], 1, `${round} rank ${rank}`);
       assert.deepEqual(placed(r), { O: "X" }, `${round} rank ${rank}`);
     }
   }
@@ -213,7 +215,7 @@ test("a 5th, 6th or 7th choice does not count", () => {
     for (const rank of ranks) {
       const r = solveDraft(highs, alone([listed("X", rank, round)]));
       assert.equal(r.status, "Optimal");
-      assert.equal(r.values[1], 0, `${round} rank ${rank}`);
+      assert.equal(r.values[2], 0, `${round} rank ${rank}`);
       // Still placed there, by the preference score.
       assert.deepEqual(placed(r), { O: "X" }, `${round} rank ${rank}`);
     }
@@ -224,7 +226,7 @@ test("a 3rd choice wins the seat for an owed teacher, and so does a 4th", () => 
   // A ranks X 1st and Y 7th. Without last year A has X (27) and B has Y.
   for (const [rank, score] of [[3, 25 + 21], [4, 24 + 21]]) {
     const r = solveDraft(highs, twoForOne({ past: PAST, bPrefs: [listed("X", rank), listed("Y", 5)] }));
-    assert.deepEqual(r.values, [0, 1, score, 0], `rank ${rank}`);
+    assert.deepEqual(r.values, [0, 0, 1, score, 0], `rank ${rank}`);
     assert.deepEqual(placed(r), { A: "Y", B: "X" }, `rank ${rank}`);
   }
 });
@@ -233,26 +235,27 @@ test("a 5th choice wins nothing for an owed teacher", () => {
   // B ranks X 5th and Y 6th: neither counts, so the score decides and A has X.
   const r = solveDraft(highs, twoForOne({ past: PAST, bPrefs: [listed("X", 5), listed("Y", 6)] }));
   assert.deepEqual(toInstance(twoForOne({ past: PAST, bPrefs: [listed("X", 5), listed("Y", 6)] })).owed, ["B"]);
-  assert.deepEqual(r.values, [0, 0, 27 + 22, 0]);
+  assert.deepEqual(r.values, [0, 0, 0, 27 + 22, 0]);
   assert.deepEqual(placed(r), { A: "X", B: "Y" });
 });
 
 test("an owed teacher who sent no form this year is never counted, wherever they are placed", () => {
-  // N is owed and sent no form, so any course is open to N and none of them is a choice.
+  // N is owed and sent no form, so any course is open to N and none of them is a choice. N gave a Gender answer elsewhere
+  // (as a returning sponsor of a course not offered would), so may be placed.
   // R has a returning sponsor and two seats, and only N can take the second: N is placed, and still not counted.
   const forced = mk({
     courses: [course("R", 2), course("X", 1)],
-    teachers: [teacher("N", { lastYear: none }), teacher("S", { lastYear: null, returningCourse: "R" })],
+    teachers: [teacher("N", { lastYear: none, gender: "Female" }), teacher("S", { lastYear: null, returningCourse: "R" })],
     past: PAST,
   });
   assert.deepEqual(toInstance(forced).owed, ["N"]);
   const r = solveDraft(highs, forced);
-  assert.deepEqual(r.values, [0, 0, 0, 1]);
+  assert.deepEqual(r.values, [0, 0, 0, 0, 1]);
   assert.deepEqual(placed(r), { N: "R", S: "R" });
   assert.equal(recount(forced, r.pairs), 0);
   // With nothing forcing it, N is not placed at all: counting N would have put N on X.
   const free = solveDraft(highs, alone([]));
-  assert.deepEqual(free.values, [0, 0, 0, 0]);
+  assert.deepEqual(free.values, [0, 0, 0, 0, 0]);
   assert.deepEqual(placed(free), {});
   // And N on a course does not outweigh a teacher with a form: A keeps X, the only seat.
   const beside = mk({
@@ -261,7 +264,7 @@ test("an owed teacher who sent no form this year is never counted, wherever they
     past: PAST,
   });
   const b = solveDraft(highs, beside);
-  assert.deepEqual(b.values, [0, 0, 21, 0]);
+  assert.deepEqual(b.values, [0, 0, 0, 21, 0]);
   assert.deepEqual(placed(b), { A: "X" });
 });
 
@@ -274,7 +277,7 @@ test("an owed returning sponsor whose own course is not on their form is not cou
   });
   assert.deepEqual(toInstance(school).owed, ["S"]);
   const r = solveDraft(highs, school);
-  assert.deepEqual(r.values, [0, 0, 0, 0]);
+  assert.deepEqual(r.values, [0, 0, 0, 0, 0]);
   assert.deepEqual(placed(r), { S: "R" });
   assert.equal(recount(school, r.pairs), 0);
 });

@@ -25,8 +25,8 @@ test("a title row above the headers is passed over", () => {
 test("reworded headers still find their columns", () => {
   const [courses, returning, round1, singapore, placements] = officeBooks();
   assert.deepEqual(courses.cols, { name: 0, code: -1, country: 3, city: 2, vendor: 1, seats: 4, type: -1, offered: -1, certificate: -1 });
-  assert.deepEqual(returning.cols, { email: 0, course: 2, answer: 1 });
-  assert.deepEqual(round1.cols, { time: 0, email: 1, c1: 2, c2: 3, c3: 4, c4: 5, c5: 6, c6: 7, c7: 8, a1: 9, a2: 10, a3: 11 });
+  assert.deepEqual(returning.cols, { email: 0, course: 2, answer: 1, gender: -1 });
+  assert.deepEqual(round1.cols, { time: 0, email: 1, c1: 2, c2: 3, c3: 4, c4: 5, c5: 6, c6: 7, c7: 8, a1: 9, a2: 10, a3: 11, gender: -1 });
   assert.equal(singapore.cols.a2, 7);
   assert.equal(singapore.cols.a1, -1);
   assert.equal(placements.cols.code, 0);
@@ -37,9 +37,16 @@ test("reworded headers still find their columns", () => {
 
 test("a remembered choice wins over the key words", () => {
   const head = ["Mail", "Where they went before", "Notes"];
-  assert.deepEqual(guessColumns("returning", head), { email: -1, course: -1, answer: -1 });
+  assert.deepEqual(guessColumns("returning", head), { email: -1, course: -1, answer: -1, gender: -1 });
   const memory = { [memoryKey("returning", "Mail")]: "email", [memoryKey("returning", "where they went  before")]: "course" };
-  assert.deepEqual(guessColumns("returning", head, memory), { email: 0, course: 1, answer: -1 });
+  assert.deepEqual(guessColumns("returning", head, memory), { email: 0, course: 1, answer: -1, gender: -1 });
+});
+
+test("a Gender column is found on a form and on the returning list, and is never needed", () => {
+  assert.equal(guessColumns("round1", ["Timestamp", "Email", "First preference", "What is your gender?"]).gender, 3);
+  assert.equal(guessColumns("returning", ["Email", "Prior Course", "Sex"]).gender, 2);
+  const [, returning] = officeBooks();
+  assert.deepEqual(missingColumns(returning), []);
 });
 
 test("choice 1 never takes a choice 10 column", () => {

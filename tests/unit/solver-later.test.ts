@@ -69,7 +69,7 @@ test("courses with a kept sponsor are filled first", () => {
   const count = (pairs: Pair[], c: string) => pairs.filter(([, x]) => x === c).length;
   const running = later.courses.filter((c) => c.running && count(keep, c.id) > 0);
   const short = running.reduce((n, c) => n + Math.max(0, c.seats - count(all, c.id)), 0);
-  assert.equal(r.values[0], short);
+  assert.equal(r.values[1], short);
   const placed = new Set(all.map(([t]) => t));
   const free = later.teachers.filter((t) => !placed.has(t.id));
   for (const c of running) {

@@ -73,8 +73,18 @@ test("a choice with a small slip is matched to the closest course and reported f
 test("round 1 is put in the page's column order with choices written as the course name", () => {
   const { files } = run();
   assert.deepEqual(files["round1.xlsx"][0], HEADERS["round1.xlsx"]);
-  assert.deepEqual(files["round1.xlsx"][1], [NEW, "woxley@oldschool.example", "Great Ocean Road", "River Walk", ...blanks(5), "ans1", "pri1", "fin1"]);
-  assert.deepEqual(files["singapore.xlsx"][1], [NEW, "drao@oldschool.example", "Garden Trails", ...blanks(4), "sg ans", "sg more"]);
+  assert.deepEqual(files["round1.xlsx"][1], [NEW, "woxley@oldschool.example", "Great Ocean Road", "River Walk", ...blanks(5), "ans1", "pri1", "fin1", ""]);
+  assert.deepEqual(files["singapore.xlsx"][1], [NEW, "drao@oldschool.example", "Garden Trails", ...blanks(4), "sg ans", "sg more", ""]);
+});
+
+test("a Gender column on a raw form or the returning list is copied as typed; without one it is blank", () => {
+  const raw = rawSchool();
+  const r1 = raw["round1.xlsx"].map((r, i) => [...r, i === 0 ? "What is your gender?" : "Female"]);
+  const back = raw["returning.xlsx"].map((r, i) => [...r, i === 0 ? "Gender" : " MALE "]);
+  const { files } = run({ "round1.xlsx": r1, "returning.xlsx": back });
+  assert.equal(files["round1.xlsx"][1].at(-1), "Female");
+  assert.equal(files["returning.xlsx"][1].at(-1), "MALE");
+  assert.equal(run().files["returning.xlsx"][1].at(-1), "");
 });
 
 test("a repeat form keeps the latest timestamp and reports the one left out", () => {
@@ -102,7 +112,7 @@ test("a choice that matches no course is kept as written and reported", () => {
 
 test("returning copies Prior Course as the code and reports one not on this year's list", () => {
   const { files, report } = run();
-  assert.deepEqual(files["returning.xlsx"], [HEADERS["returning.xlsx"], ["woxley@oldschool.example", "AUST-1"], ["drao@oldschool.example", "SING-9"]]);
+  assert.deepEqual(files["returning.xlsx"], [HEADERS["returning.xlsx"], ["woxley@oldschool.example", "AUST-1", ""], ["drao@oldschool.example", "SING-9", ""]]);
   assert.ok(has(report, "returning.xlsx", "row 3", "SING-9"));
   assert.ok(!has(report, "AUST-1"));
 });
@@ -208,7 +218,7 @@ test("an On-Deck or Flex role is taken out of the choices, later choices move up
   const sg = rawSchool()["singapore.xlsx"];
   const { files, report } = run({ "singapore.xlsx": [sg[0],
     [NEW, "drao@oldschool.example", '"On-Deck" Role - Stand by for any group.', "Garden Trails", '"Flex" Role - Go where needed.', "", "", "a", "b"]] });
-  assert.deepEqual(files["singapore.xlsx"][1], [NEW, "drao@oldschool.example", "Garden Trails", "", "", "", "", "a", "b"]);
+  assert.deepEqual(files["singapore.xlsx"][1], [NEW, "drao@oldschool.example", "Garden Trails", "", "", "", "", "a", "b", ""]);
   assert.ok(has(report, "singapore.xlsx", "row 2", "drao@oldschool.example", "On-Deck", "Choice 1"));
   assert.ok(has(report, "singapore.xlsx", "row 2", "drao@oldschool.example", "Flex", "Choice 3"));
   assert.ok(!has(report, "singapore.xlsx", "matches no course"));
@@ -261,8 +271,9 @@ test("with --past, the allocation and the forms become last year's four files", 
     ["SING-1", "Garden Trails", "Dev Rao", "", ""],
   ]);
   const six = convert(rawSchool());
-  assert.deepEqual(files["past-round1.xlsx"], [HEADERS["past-round1.xlsx"], ...six.files["round1.xlsx"].slice(1)]);
-  assert.deepEqual(files["past-singapore.xlsx"], [HEADERS["past-singapore.xlsx"], ...six.files["singapore.xlsx"].slice(1)]);
+  // This year's rows without their Gender cell, which last year's forms do not have.
+  assert.deepEqual(files["past-round1.xlsx"], [HEADERS["past-round1.xlsx"], ...six.files["round1.xlsx"].slice(1).map((r) => r.slice(0, -1))]);
+  assert.deepEqual(files["past-singapore.xlsx"], [HEADERS["past-singapore.xlsx"], ...six.files["singapore.xlsx"].slice(1).map((r) => r.slice(0, -1))]);
   // No Round 2 forms: the file is still written, with headers only, since the page takes all four or none.
   assert.deepEqual(files["past-round2.xlsx"], [HEADERS["past-round2.xlsx"]]);
 });

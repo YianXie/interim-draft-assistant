@@ -91,6 +91,7 @@ export function Docs() {
         <li><b>54 courses</b>: 44 International and 10 Singapore, with 110 seats between them. One course needs a scuba certificate.</li>
         <li><b>96 teachers</b> on the staff list. 19 are returning sponsors, and 25 sent no form at all.</li>
         <li><b>Forms in all three rounds</b>: Round 1 for most teachers, a smaller Round 2, and Singapore forms.</li>
+        <li><b>Gender</b> on every form and the returning list. Three answers are not plain Male or Female (one blank, one "Prefer not to say", one two forms that disagree), so those teachers wait on To do.</li>
       </ul>
       <p>It is made to show the hard cases, not to be tidy: more teachers than seats, some popular courses, a certificate only a few hold, and people who never sent a form. So To do is not empty after Build, just as it would not be with real forms.</p>
 
@@ -151,12 +152,14 @@ export function Docs() {
         <li>A returning sponsor stays on the course they ran, if it is offered this year. If it is not, they are treated like anyone else.</li>
         <li>Anyone who sent a form is placed only on a course they listed, in any round.</li>
         <li>A course with a returning sponsor always runs, even with seats empty. Any other course runs with every seat filled, or not at all.</li>
-        <li>Someone who sent no form can be placed on any course they qualify for, but only to fill seats.</li>
+        <li>Only a teacher whose <b>Gender</b> answer is Male or Female is placed. Anyone else, and anyone who sent no form, is left on To do for the office to place by hand. A returning sponsor stays on their course whatever their answer.</li>
+        <li>A course of two or more seats runs only with at least one Male and one Female sponsor, unless it has a returning sponsor.</li>
       </ul>
 
       <h3 id="priority">Priority order</h3>
       <p>Each priority is settled first and then held fixed while the next one is worked out, so a later priority never trades away an earlier one.</p>
       <ol>
+        <li><b>A Male and a Female sponsor</b> on courses that have a returning sponsor: as few as possible missing one.</li>
         <li><b>Fewest empty seats</b> on courses that have a returning sponsor.</li>
         <li><b>Last year's unlucky first</b>, only when last year's four files are added: as many as possible of those who got none of their choices last year are put on a 1st to 4th choice.</li>
         <li><b>Best choices overall.</b> Each placement scores 7 for a 1st choice down to 1 for a 7th, plus 20 for Round 1, 10 for Round 2 and 0 for Singapore, and the draft takes the highest total. So any Round 1 choice counts above any Round 2 choice, and any Round 2 choice above any Singapore one. A course listed in two rounds counts at its better score.</li>
@@ -168,7 +171,7 @@ export function Docs() {
       <h3 id="after">After the draft</h3>
       <ul>
         <li>Every draft is checked against the rules above before it is shown. If no draft passes, nothing is shown.</li>
-        <li>To do lists what needs a person: courses short of sponsors, over their seats or missing a certificate, teachers not placed, and people with no form.</li>
+        <li>To do lists what needs a person: courses short of sponsors, over their seats, missing a certificate or missing a Male or Female sponsor, teachers not placed (with why, such as a Gender answer that is not Male or Female), and people with no form.</li>
         <li>Each teacher's card says why they are where they are, with facts only. It never names another teacher.</li>
         <li>You can move anyone anywhere. A move that breaks a rule, such as a full course or a missing certificate, is shown with a warning, not blocked.</li>
         <li>Undo and History step back through every change. Restore goes back to any earlier version.</li>

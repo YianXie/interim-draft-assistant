@@ -2,14 +2,15 @@
 // so the six can be shared and shown. The key rows tie each ID back to the email, the name and the answers taken out.
 // Works on row arrays (header first), as readBook gives them; nothing here reads or writes a file.
 import { createHmac } from "node:crypto";
-import { HEADERS, SLOTS } from "../../src/import.ts";
+import { GENDER, HEADERS, SLOTS } from "../../src/import.ts";
 import type { Cell } from "../../src/types.ts";
 
-// Every written-answer column in the forms: whatever is under a form header after the choices.
+// Every written-answer column in the forms: whatever is under a form header after the choices, except Gender, which the
+// draft reads and which names nobody, so it stays.
 const ANSWERS = Object.fromEntries(SLOTS.map((file) => {
   const head = HEADERS[file];
   const last = head.findLastIndex((h) => h.startsWith("Choice "));
-  return [file, last < 0 ? [] : head.slice(last + 1)];
+  return [file, last < 0 ? [] : head.slice(last + 1).filter((h) => h !== GENDER)];
 }));
 
 const blank = (v: unknown): boolean => v === null || v === undefined || String(v).trim() === "";
