@@ -272,11 +272,6 @@ export function settle(books: Book[], decisions: Decisions): Settled {
     const e = cleanEmail(raw);
     if (e && knownSet.has(e)) return e;
     const id = `email:${text(raw).toLowerCase()}`;
-    const d = decided(id);
-    if (d === SKIP) return null;
-    if (d === NEW && e) { added.add(e); return e; }
-    const picked = d && d.startsWith(EMAIL) ? cleanEmail(d.slice(EMAIL.length)) : null;
-    if (picked) { if (!knownSet.has(picked)) added.add(picked); return picked; }
     ask(id, () => {
       const typed = text(raw).toLowerCase();
       const fix = mended(raw);
@@ -289,6 +284,11 @@ export function settle(books: Book[], decisions: Decisions): Settled {
         guess: guess ? EMAIL + guess : null,
       };
     });
+    const d = decided(id);
+    if (d === SKIP) return null;
+    if (d === NEW && e) { added.add(e); return e; }
+    const picked = d && d.startsWith(EMAIL) ? cleanEmail(d.slice(EMAIL.length)) : null;
+    if (picked) { if (!knownSet.has(picked)) added.add(picked); return picked; }
     return undefined;
   };
 
@@ -298,14 +298,16 @@ export function settle(books: Book[], decisions: Decisions): Settled {
     const index = courseIndex(courses);
     const once = new Set<string>();
     for (const { cells } of ret.rows) {
+      // A row whose answer is not settled yet is still read for its course, so every question shows from the start.
+      let pending = false;
       if ((ret.cols.answer ?? -1) >= 0) {
         const answer = text(at(ret, "answer", cells));
         const id = `answer:${loose(answer)}`;
+        // Asked even once answered, so the answer stays on the screen to be changed.
+        ask(id, () => ({ group: "answer", text: answer || "(no answer)", where: KIND_NAME.returning, options: [{ value: YES, label: "Coming back" }, { value: NO, label: "Not coming back" }], guess: guessAnswer(answer) }));
         const d = decided(id);
-        if (d !== YES) {
-          if (d !== NO) ask(id, () => ({ group: "answer", text: answer || "(no answer)", where: KIND_NAME.returning, options: [{ value: YES, label: "Coming back" }, { value: NO, label: "Not coming back" }], guess: guessAnswer(answer) }));
-          continue;
-        }
+        if (d === NO) continue;
+        if (d !== YES) pending = true;
       }
       const e = emailFor(at(ret, "email", cells), KIND_NAME.returning);
       const code = text(at(ret, "course", cells));
@@ -315,17 +317,15 @@ export function settle(books: Book[], decisions: Decisions): Settled {
       let course: CourseOut | null | undefined = found;
       if (!found) {
         const id = `returning:${code.toUpperCase()}`;
+        const guess = index.near(lastName ?? code, { words: false });
+        ask(id, () => ({
+          group: "returning", text: lastName ? `${code} (last year: ${lastName})` : code, where: KIND_NAME.returning,
+          options: [...courses.map((c) => ({ value: COURSE + c.name, label: c.name })), { value: SKIP, label: "Not coming back" }],
+          guess: guess ? COURSE + guess.name : null,
+        }));
         course = courseFor(id);
-        if (course === undefined) {
-          const guess = index.near(lastName ?? code, { words: false });
-          ask(id, () => ({
-            group: "returning", text: lastName ? `${code} (last year: ${lastName})` : code, where: KIND_NAME.returning,
-            options: [...courses.map((c) => ({ value: COURSE + c.name, label: c.name })), { value: SKIP, label: "Not coming back" }],
-            guess: guess ? COURSE + guess.name : null,
-          }));
-        }
       }
-      if (!e || !course) continue;
+      if (pending || !e || !course) continue;
       if (once.has(e)) { notes.push(`${ret.file}: ${e} is on the returning list twice; the first row is used`); continue; }
       once.add(e);
       returning.push([e, course.code]);

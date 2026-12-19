@@ -51,7 +51,7 @@ test("repeat answers are always asked, with a guess", () => {
 });
 
 test("a returning sponsor's old code finds this year's course through last year's placements, or is asked", () => {
-  const before = ids({ "answer:repeat my trip from last year": YES, "answer:try something new": NO });
+  const before = ids();
   assert.ok(before.includes("returning:OSTR-9"));
   assert.ok(!before.includes("returning:MARO-2"));
   const s = settle(officeBooks(), ANSWERS);
@@ -136,4 +136,9 @@ test("once everything is answered, Start reads the files without a problem", asy
   assert.ok(school);
   assert.equal(school!.teachers.length, s.counts.teachers);
   assert.equal(school!.teachers.filter((t) => t.returning).length, 2);
+});
+
+test("an answered question stays on the list, so it can be changed", () => {
+  assert.deepEqual(ids(ANSWERS), ids());
+  assert.equal(settle(officeBooks(), ANSWERS).items.length, 6);
 });

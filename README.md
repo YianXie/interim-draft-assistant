@@ -48,6 +48,8 @@ Its sample data and tests are invented: an invented school, invented people, inv
 
 ## The office's raw files
 
+- On the page: Start's **Import office files** opens the Import screen, which takes the office's exports with any names and headers, guesses what each file and column is, asks about anything it is not sure of, and puts the six files on Start (or downloads them as a zip). Design: `docs/superpowers/specs/2026-12-19-import-page-design.md`. The command-line converter below stays for the maintainer.
+
 - `tools/convert.ts` turns the office's own exports into the six, run by hand: `node tools/convert.ts --in <raw folder> --out <new folder>`. Keep both folders outside the repo.
 - The raw folder holds `courses.xlsx`, `returning.xlsx`, `round1.xlsx` and, if there are any, `allocation.xlsx` (the final allocation), `round2.xlsx` and `singapore.xlsx`. Columns are found by their headers, in any order.
 - Without `allocation.xlsx` (a year not yet allocated), course codes and seats are read from Code and Seats columns in `courses.xlsx` when it has them (else codes are blank and seats are 2, each listed), every course is offered, Singapore courses must be in `courses.xlsx`, and staff names are blank to fill in.

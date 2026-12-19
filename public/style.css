@@ -181,3 +181,56 @@ a.docs-link:hover { text-decoration: underline; }
 .repo-line .repo:hover { color: var(--blue); text-decoration: underline; }
 /* Scrolled into view on a short window: stop a little above the bottom, never a fraction of a pixel below it. */
 [data-k="build"] { scroll-margin-bottom: 8px; }
+
+/* Import: the office's own files. Green means done, red means the office is needed, grey means not needed. */
+:root { --green: #1e7a3c; }
+.importer { max-width: 900px; }
+.importer .back { margin: -14px 0 8px; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 22px 0 26px; padding: 0; }
+.step { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px 0 8px; border: 1px solid var(--rule); border-radius: 24px; }
+.step:hover { background: var(--hover); }
+.step.on { border: 2px solid var(--blue); font-weight: 600; padding-right: 17px; padding-left: 7px; }
+.step-n { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 16px; font-size: 16px; font-weight: 600; background: #f0f0f0; color: var(--quiet); }
+.s-ok .step-n { background: var(--green); color: #fff; }
+.s-need .step-n { background: var(--red); color: #fff; }
+.mark { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px; flex: none; }
+.m-ok { background: var(--green); color: #fff; }
+.m-need { background: var(--red); color: #fff; }
+.m-off { background: #f0f0f0; color: var(--quiet); }
+.imp-drop p { margin-bottom: 4px; }
+.imp-list { margin-top: 22px; }
+.imp-file { grid-template-columns: 28px minmax(0, 1fr) 260px 44px; }
+.imp-file .x { font-size: 26px; margin: 0; }
+.imp-name small, .imp-said small { display: block; font-size: 15px; }
+.imp-name b, .imp-said b { font-weight: 600; overflow-wrap: anywhere; }
+.r-need { box-shadow: inset 4px 0 0 var(--red); padding-left: 12px; }
+.r-need.imp-file, .r-need.imp-col, .r-need.imp-item, .r-need.imp-todo { background: #fdf3f2; }
+.imp-left { margin-top: 26px; }
+.imp-h { display: flex; align-items: baseline; gap: 14px; font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.imp-h small { font-size: 16px; font-weight: 400; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: 16px; }
+.c-need { background: #fdf3f2; color: var(--red); border: 1px solid var(--red); font-weight: 600; }
+.c-off { background: #f4f4f4; color: var(--quiet); border: 1px solid var(--rule); }
+.imp-card { margin-top: 30px; }
+.imp-col { grid-template-columns: 28px minmax(0, 200px) minmax(0, 320px) minmax(0, 1fr); }
+.imp-sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-item { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 300px) 150px; }
+.imp-head { min-height: 0; padding: 0 0 6px; font-size: 16px; color: var(--quiet); border-bottom: 1px solid var(--line); }
+.field.guessed { border: 2px solid var(--red); }
+.btn.yes { padding: 0 14px; white-space: nowrap; }
+.ok-text { color: var(--green); font-weight: 600; }
+.imp-course { grid-template-columns: 110px minmax(0, 1fr) 150px 80px; }
+.imp-course small { display: block; font-size: 15px; color: var(--quiet); }
+.imp-course .seats { display: flex; align-items: center; gap: 10px; }
+.imp-course .seats .field { width: 70px; }
+.imp-course .seats small { display: inline; }
+.imp-course.off > span:nth-child(2) { color: var(--quiet); text-decoration: line-through; }
+.imp-todo { grid-template-columns: 28px minmax(0, 1fr) 60px; padding-right: 12px; }
+.imp-all { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.tiles li { border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.tiles b { display: block; font-size: 32px; line-height: 1.1; }
+.tiles span { font-size: 16px; color: var(--quiet); }
+.notes { margin: 0; padding-left: 20px; line-height: 1.5; }
+.imp-next { margin-top: 30px; }

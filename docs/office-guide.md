@@ -56,6 +56,18 @@ A double-click opens a Terminal window; the first time, it is the window you typ
 
 Try the sample first. Your own files work the same way, as long as each one is laid out as below. Nothing you load leaves this Mac: the page reads the files inside Chrome and cannot send anything anywhere.
 
+### Straight from the office's exports: Import office files
+
+If your files are the office's own exports (the Google Form responses, the course list, the returning list, last year's placements, and a staff list if you have one), press **Import office files** on Start instead of rewriting them. Drop them in with any names. Five steps follow, each with a green tick when it is done and a red number when it needs you; the big line at the top always says what to do next.
+
+1. **Files**: check what each file is, and change it in its dropdown if the guess is wrong.
+2. **Columns**: check which column holds what. The first value under each column is shown beside it. A column you pick by hand is remembered in this browser for next year.
+3. **Matches**: anything the page is not sure of, such as a course typed differently on a form, a returning sponsor's old course code, the answers in the "repeat or not" column, or a mistyped email. A guess waits for "Yes, that's it"; otherwise pick from the list.
+4. **Courses**: check seats and which courses are offered.
+5. **Finish**: press **Use these files** to put them on Start, or download them as a zip.
+
+Two settings in the Google Forms save most of the matching: make every course choice a dropdown filled from the course list, and turn on "Collect email addresses: Verified".
+
 ### The files
 
 Each file is an Excel `.xlsx` file. Only the first sheet is read. Row 1 holds the headers, spelled exactly as here and in this order. The easiest start is to click **Download sample data** and type over the sample files, keeping row 1.
