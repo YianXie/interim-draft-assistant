@@ -13,6 +13,14 @@ export function Docs() {
         <ol>
           <li><a href="#start">Getting started</a></li>
           <li><a href="#files">The files</a></li>
+          <li><a href="#import">Importing the office's files</a>
+            <ol>
+              <li><a href="#import-what">What to drop in</a></li>
+              <li><a href="#import-steps">The five steps</a></li>
+              <li><a href="#import-alone">What it settles by itself</a></li>
+              <li><a href="#import-forms">Fewer questions next time</a></li>
+            </ol>
+          </li>
           <li><a href="#sample">The sample data</a>
             <ol>
               <li><a href="#sample-this-year">This year</a></li>
@@ -48,7 +56,7 @@ export function Docs() {
       <section id="start">
       <h2>Getting started</h2>
       <ol>
-        <li><b>Add the files.</b> On Start, drop this year's files onto the page, or click <b>Choose files</b>. To look around first, click <b>Use sample data</b>.</li>
+        <li><b>Add the files.</b> On Start, drop this year's files onto the page, or click <b>Choose files</b>. If you have the office's own exports instead, click <b>Import office files</b> (see <a href="#import">Importing the office's files</a>). To look around first, click <b>Use sample data</b>.</li>
         <li><b>Build.</b> Each file's row says <i>ready</i> or names the first problem. When all the needed files are ready, click <b>Build</b>.</li>
         <li><b>Work through To do.</b> It lists what needs a person: courses short of sponsors, teachers not placed, and people with no form.</li>
         <li><b>Move anyone.</b> Open a teacher, read the <b>Why</b> line, and click a course to move them there. <b>Undo</b> takes a move back.</li>
@@ -59,7 +67,7 @@ export function Docs() {
       <section id="files">
       <h2>The files</h2>
       <p>Each file is an Excel <code>.xlsx</code> file. The file name says what it is, so it must be one of the names below. Only the first sheet is read, and row 1 holds the headers in this order. Click a file name to download its sample.</p>
-      <p><b>Each file must match its sample:</b> the same header names in row 1, spelled the same and in the same order. A file whose headers differ is refused.</p>
+      <p><b>Each file must match its sample:</b> the same header names in row 1, spelled the same and in the same order. A file whose headers differ is refused. For the office's own exports, with their own names and headers, use <a href="#import">Import office files</a>, which makes these files for you.</p>
       <div className="docs-table"><table>
         <thead><tr><th>File</th><th>Needed?</th><th>What it holds</th></tr></thead>
         <tbody>
@@ -74,6 +82,59 @@ export function Docs() {
         </tbody>
       </table></div>
       <p>A form file left out counts as nobody having sent that form. Round 2 and Singapore forms can be added after the draft is built, with <b>Add forms</b>. The office guide in the project folder (<code>docs/office-guide.md</code>) lists every header exactly.</p>
+      </section>
+
+      <section id="import">
+      <h2>Importing the office's files</h2>
+      <p>The office's own spreadsheets (Google Form responses, the course list, the returning list) have their own file names and headers, which can change from year to year, and course names and emails are often typed by hand. <b>Import office files</b> on Start turns them into the files above without rewriting anything in Excel. Nothing leaves the browser, as everywhere else on the page.</p>
+
+      <h3 id="import-what">What to drop in</h3>
+      <p>Drop or choose the office's files with any names, in any order. Each must be an Excel <code>.xlsx</code> file; a <code>.csv</code> is listed in red with a note to save it as <code>.xlsx</code>.</p>
+      <div className="docs-table"><table>
+        <thead><tr><th>File</th><th>Needed?</th><th>What it is used for</th></tr></thead>
+        <tbody>
+          <tr><td>Course list</td><td>Yes</td><td>Every course offered. A code, seats, type, offered or certificate column is read when there is one.</td></tr>
+          <tr><td>Round 1 form</td><td>Yes</td><td>Round 1 responses: time, email, up to seven choices, and the written answers.</td></tr>
+          <tr><td>Round 2 form, Singapore form</td><td>Optional</td><td>The later responses. If the course list has no Singapore courses, every course on the Singapore form is added as one.</td></tr>
+          <tr><td>Returning list</td><td>Optional</td><td>Who ran a course last year, its code, and their answer to whether they are coming back.</td></tr>
+          <tr><td>Last year's placements</td><td>Optional</td><td>Last year's final list. Used to find a returning sponsor's course this year from last year's code, for each course's code and seats, and for names.</td></tr>
+          <tr><td>Staff list</td><td>Optional</td><td>Every teacher's email, name and certificates. Without it, the teachers are everyone on a form or the returning list.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A <b>Gender</b> column on the forms and the returning list is read when there is one. Without it, those teachers wait on To do, since only a Male or Female answer is placed.</p>
+
+      <h3 id="import-steps">The five steps</h3>
+      <p>The steps sit in a row at the top. A green tick means a step is done, a red number counts what it needs from you, and the big line above them always says what to do next. You can go back to any step at any time.</p>
+      <ol>
+        <li><b>Files.</b> What each file is, guessed from its name and headers. If a guess is wrong, change it in the file's dropdown. The kinds not added yet are listed below: red if needed, grey if optional. Two files of the same kind are both red until one is changed.</li>
+        <li><b>Columns.</b> For each file, what the page needs from it, the column it was found in, and the first value under that column, so you can see it is the right one. A needed column that was not found is red: pick it from the dropdown. A column you pick by hand is remembered in this browser, so next year's files with the same header are read without asking.</li>
+        <li><b>Matches.</b> Everything the page is not sure of, each with what was written and how often:
+          <ul>
+            <li><b>Course choices</b> that match no course. Pick the course, <b>Add as a new course</b>, or <b>Leave this choice out</b>.</li>
+            <li><b>Returning sponsors' courses</b> whose old code is not found this year. Pick this year's course, or <b>Not coming back</b>.</li>
+            <li><b>Answers on the returning list</b>, such as "Repeat my course": say whether each answer means <b>Coming back</b> or <b>Not coming back</b>. These are always asked, since a wrong guess would change who returns.</li>
+            <li><b>Emails</b> that are not one address, or are not on the staff list. Pick the right address, <b>Add as a new teacher</b>, or <b>Leave this form out</b>.</li>
+          </ul>
+          When the page has a guess, such as a near spelling, it is already picked and outlined in red: click <b>Yes, that's it</b> to accept it, or pick another. Nothing it is unsure of is used until you say so.</li>
+        <li><b>Courses.</b> The course list as the draft will read it, with each course's code, seats and whether it is offered. Change seats in the box and untick a course that is not running. A code comes from the course list, else last year's code for the same course, else it is made from the first four letters of the country and a number, as the office writes them. Seats come from the course list, else last year's sponsors on that course, else 2.</li>
+        <li><b>Finish.</b> How many courses, teachers, returning sponsors and forms were read, and a short <b>Good to know</b> list. The files are checked the same way Start checks them. <b>Use these files</b> puts them on Start, ready to <b>Build</b>. <b>Download as a zip</b> saves them, to open in Excel or use another day.</li>
+      </ol>
+
+      <h3 id="import-alone">What it settles by itself</h3>
+      <ul>
+        <li>A course name written differently on a form still matches when only letter case, spaces, a dash or colon, an apostrophe, accents, "&amp;" or "and", or the country in front of it differ. So "Marovia – Coral Reef Survey" matches "Coral Reef Survey".</li>
+        <li>A teacher who sent a form twice is read once, from the newest form.</li>
+        <li>Choosing a role, such as On-Deck, on the Singapore form is not a course choice, so it is left out.</li>
+        <li>Names come from the staff list. Without one, a name comes from last year's placements when its first initial and surname fit exactly one email, so "Mike Tan" and "Michael Tan" both fit mtan. Anyone else is named by the part of their email before the "@".</li>
+      </ul>
+      <p>Repeat forms, roles left out and teachers named by email are counted under <b>Good to know</b> on Finish.</p>
+
+      <h3 id="import-forms">Fewer questions next time</h3>
+      <p>Two settings in each Google Form remove most of the questions on <b>Matches</b>:</p>
+      <ul>
+        <li>Make every course choice a dropdown, filled in from the course list, so names always match.</li>
+        <li>Turn on <b>Collect email addresses: Verified</b>, so every email is the teacher's school account.</li>
+      </ul>
       </section>
 
       <section id="sample">
@@ -183,6 +244,7 @@ export function Docs() {
         <li>Everything happens in this browser tab on this laptop. The files are read and the draft is worked out inside the page. Nothing is uploaded.</li>
         <li>The page is blocked by its own policy from sending anything to any other site. It only loads from this laptop's own server.</li>
         <li>Dropped files stay in memory until Build. The spreadsheets themselves are never saved.</li>
+        <li><b>Import office files</b> also works in memory. The only thing it saves is which column you picked for each header, so next year's files are read the same way. No names, emails or answers are saved by it.</li>
         <li>After Build, what was read from them (names, emails, certificates and choices) and every version of the draft are saved in this browser, unencrypted, so a reload does not lose work. Anyone using this browser on this laptop could see them.</li>
         <li>Start over, at the bottom of History, deletes all of it from the browser.</li>
         <li>Each teacher gets a random T number at upload. With Show names off, the page shows T numbers and no emails. That changes only what you see: the names are still in the browser. T numbers are pseudonymous, not anonymous.</li>
