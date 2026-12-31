@@ -13,7 +13,7 @@ test("/docs has every section in its sidebar, the same policy, no outside reques
   await expect(page.locator("h1")).toHaveText("Documentation");
   // The policy is the first element in head, as on the page itself.
   expect(await page.evaluate(() => { const m = document.head.firstElementChild as HTMLMetaElement; return m.httpEquiv === "Content-Security-Policy" && m.content; })).toBe(POLICY);
-  for (const id of ["start", "files", "sample", "fit", "how", "rules", "priority", "after", "data", "words"]) {
+  for (const id of ["start", "files", "import", "import-steps", "sample", "fit", "how", "rules", "priority", "after", "data", "words"]) {
     await expect(page.locator(`.docs-nav a[href="#${id}"]`)).toHaveCount(1);
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
